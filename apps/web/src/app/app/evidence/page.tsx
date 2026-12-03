@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge, SiteFooter, SiteHeader, Tx } from "@/components/ui";
 import { copy } from "@/copy";
 import { chainNames } from "@/lib/chains";
-import { runs } from "@/lib/evidence";
+import { resultLabel, resultText, runs } from "@/lib/evidence";
 
 export default function Evidence() {
   return (
@@ -38,16 +38,10 @@ export default function Evidence() {
               <section>
                 <h3 className="label">Results</h3>
                 <dl className="mt-2 divide-y divide-line text-sm">
-                  {[
-                    ["Delivered once", run.results.deliveredOnce],
-                    ["New source sends", String(run.results.newSourceSends)],
-                    ["Endpoint calls while paused", String(run.results.endpointCallsWhilePaused)],
-                    ["Resume to delivery", run.results.resumeToDeliverySeconds],
-                    ["Executor cost", run.results.cost.executorReservesWei + " wei"],
-                  ].map(([term, text]) => (
-                    <div key={term} className="grid gap-1 py-3 sm:grid-cols-[200px_1fr]">
-                      <dt className="text-muted">{term}</dt>
-                      <dd>{text}</dd>
+                  {Object.entries(run.results).map(([key, value]) => (
+                    <div key={key} className="grid gap-1 py-3 sm:grid-cols-[200px_1fr]">
+                      <dt className="text-muted">{resultLabel(key)}</dt>
+                      <dd>{resultText(value)}</dd>
                     </div>
                   ))}
                 </dl>
@@ -58,7 +52,10 @@ export default function Evidence() {
                       <Link href={`/app/messages/${message.messageId}`} className="text-periwinkle hover:underline">
                         Nonce {message.nonce}: full timeline →
                       </Link>
-                      <p className="mt-1 text-muted">{message.checks.map((check) => check.outcome + ("reason" in check ? ` (${check.reason})` : "")).join(" → ")}</p>
+                      <p className="mt-1 text-muted">
+                        {message.checks.map((check) => check.outcome + (check.reason ? ` (${check.reason})` : "")).join(" → ")}
+                      </p>
+                      {message.note ? <p className="mt-1">{message.note}</p> : null}
                     </li>
                   ))}
                 </ul>
