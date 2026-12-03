@@ -249,12 +249,15 @@ export function view(events: StoredEvent[]): MessageView {
   const timeline = causalOrder(events).map((event) => ({ ...event, ...describe(event) }));
   const has = (name: string) => events.some((event) => event.eventName === name);
 
-  const appReceipt = events.find((event) => event.eventName === "DemoDelivered");
-  let delivery: Delivery = null;
-  if (appReceipt !== undefined && events.some((e) => e.eventName === "PacketDelivered" && e.txHash === appReceipt.txHash)) {
-    const byReprise = events.some((e) => e.eventName === "ExecutionAttempt" && e.args.success === true && e.txHash === appReceipt.txHash);
-    delivery = { actor: byReprise ? "reprise" : "external", txHash: appReceipt.txHash, blockTime: appReceipt.blockTime };
-  }
+  // Two kinds of proof count: Reprise's executor saw lzReceive succeed, or the application's own receipt
+  // shares a transaction with the endpoint's delivery. The endpoint event alone also fires on clear().
+  const executed = events.find((event) => event.eventName === "ExecutionAttempt" && event.args.success === true);
+  const receipt = events.find(
+    (event) => event.eventName === "DemoDelivered" && events.some((other) => other.eventName === "PacketDelivered" && other.txHash === event.txHash),
+  );
+  const proof = executed ?? receipt;
+  const delivery: Delivery =
+    proof === undefined ? null : { actor: proof === executed ? "reprise" : "external", txHash: proof.txHash, blockTime: proof.blockTime };
 
   const protocolState = delivery !== null ? "DELIVERED" : has("LzReceiveAlert") ? "FAILURE_REPORTED" : has("PacketVerified") ? "VERIFIED_PENDING" : "SOURCE_SENT";
   const decisions = timeline.filter((entry) => entry.eventName === "RecoveryDecision");
@@ -278,8 +281,7 @@ export function view(events: StoredEvent[]): MessageView {
       : "Waiting for destination verification.";
   const waitedForReceiver = results.some((entry) => entry.title === "Waiting, no delivery attempt" && entry.detail === "receiver paused");
   const enrolledGas = num(events.find((event) => event.eventName === "PacketEnrolled")?.args.originalExecutionGas ?? 0);
-  const successfulAttempt = events.find((event) => event.eventName === "ExecutionAttempt" && event.args.success === true);
-  const retryGas = successfulAttempt === undefined ? 0 : num(successfulAttempt.args.executionGas);
+  const retryGas = executed === undefined ? 0 : num(executed.args.executionGas);
   const decision =
     lastDecision === undefined
       ? "Not yet scheduled."

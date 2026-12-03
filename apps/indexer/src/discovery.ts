@@ -1,7 +1,7 @@
 // Finds applications on chain. Anyone can deploy a Reprise instance without telling us, so the registry's
 // first policy event is the registration. Deploying a look-alike is just as easy, so an instance counts
 // only if its three contracts run the same code as the published deployment and point at each other.
-import { type Address, type Hex, type PublicClient, createPublicClient, encodeEventTopics, getAddress, http, parseAbi, toHex } from "viem";
+import { type Address, type Hex, type PublicClient, createPublicClient, encodeEventTopics, fallback, getAddress, http, parseAbi, toHex } from "viem";
 import { decodePolicy, reactiveAbi, registryAbi } from "@reprise/shared";
 import manifest from "../../../deployments/testnet/manifest.json" with { type: "json" };
 import { type Chain, baseSepolia, lasna } from "./chains.ts";
@@ -19,7 +19,7 @@ export type Application = {
 
 // The log filter sends one address list per request, so the number of followed applications is bounded.
 const APPLICATIONS_MAX = 200;
-const RANGE = 9_000n;
+const RANGE = 1_800n;
 // An instance's other contracts are set up shortly before and after its registration.
 const BACKFILL_SECONDS = 3_600;
 
@@ -79,7 +79,9 @@ async function verify(base: PublicClient, reactiveClient: PublicClient, registry
 /** discover scans one range for new registries and returns the next block to scan from. */
 export async function discover(sql: Database, chains: Chain[], rpcUrl: string, from: bigint): Promise<{ next: bigint; caughtUp: boolean; found: Application[] }> {
   const timeout = 15_000;
-  const scan = createPublicClient({ transport: http(rpcUrl, { timeout }) });
+  // Few public providers answer log queries without an address. Base's own RPC does, for ranges up to 200
+  // blocks, which covers a scan that is keeping up.
+  const scan = createPublicClient({ transport: fallback([http(rpcUrl, { timeout }), http("https://sepolia.base.org", { timeout })]) });
   const base = createPublicClient({ transport: http(chains.find((chain) => chain.chainId === baseSepolia)?.rpcUrl, { timeout }) });
   const reactiveClient = createPublicClient({ transport: http(chains.find((chain) => chain.chainId === lasna)?.rpcUrl, { timeout }) });
 

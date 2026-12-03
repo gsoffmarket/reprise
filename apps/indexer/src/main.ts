@@ -8,6 +8,7 @@ import { applications, discover } from "./discovery.ts";
 import { type Row, toRow } from "./rows.ts";
 
 const POLL_INTERVAL_MS = 4_000;
+const DISCOVERY_INTERVAL_MS = 20_000;
 const RPC_TIMEOUT_MS = 15_000;
 const RANGE_MIN = 20n;
 
@@ -105,8 +106,7 @@ async function follow(chain: Chain) {
   }
 }
 
-// Public RPC providers differ in whether they answer log queries without an address; this one does.
-const discoveryRpcUrl = process.env.DISCOVERY_RPC_URL ?? "https://base-sepolia.gateway.tenderly.co";
+const discoveryRpcUrl = process.env.DISCOVERY_RPC_URL ?? "https://base-sepolia.api.onfinality.io/public";
 
 async function followRegistrations() {
   const [latest] = await sql<{ block: string | null }[]>`SELECT max(registered_block)::text AS block FROM applications`;
@@ -121,7 +121,7 @@ async function followRegistrations() {
       log("error", "discovery step failed", { error: error instanceof Error ? error.message.split("\n")[0] : String(error) });
       caughtUp = true;
     }
-    if (caughtUp) await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
+    if (caughtUp) await new Promise((resolve) => setTimeout(resolve, DISCOVERY_INTERVAL_MS));
   }
 }
 

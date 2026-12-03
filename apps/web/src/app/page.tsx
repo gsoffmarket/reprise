@@ -2,6 +2,7 @@ import Link from "next/link";
 import { RouteStrip, SignalField } from "@/components/signal-field";
 import { ButtonLink, SiteFooter, SiteHeader, Tx } from "@/components/ui";
 import { copy } from "@/copy";
+import { demoScope } from "@/lib/applications";
 import { db } from "@/lib/db";
 import { contracts } from "@/lib/deployment";
 import { addressUrl, short } from "@/lib/chains";
@@ -14,8 +15,8 @@ export const revalidate = 15;
 // unreachable the live sections are left out rather than filled with examples.
 async function live() {
   try {
-    const messages = await listMessages(db(), 200);
-    const summary = await stats(db(), messages);
+    const messages = await listMessages(db(), 200, demoScope);
+    const summary = await stats(db(), messages, demoScope);
     const recovered = messages.find((message) => message.deliveredBy === "reprise");
     const events = recovered === undefined ? null : await messageEvents(db(), recovered.messageId);
     return { summary, recovered: recovered && events ? { id: recovered.messageId, message: view(events) } : null };
