@@ -35,7 +35,7 @@ export function MessageTable({ messages, empty = copy.messages.empty }: { messag
         <thead className="bg-panel">
           <tr>
             {[c.message, c.nonce, c.sent, c.state, c.detail].map((heading) => (
-              <th key={heading} scope="col" className="label px-4 py-3 font-normal">
+              <th key={heading} scope="col" className="label whitespace-nowrap px-4 py-3 font-normal">
                 {heading}
               </th>
             ))}
