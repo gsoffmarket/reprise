@@ -8,6 +8,9 @@
 set -euo pipefail
 
 account="${REPRISE_ACCOUNT:-reprise-deployer}"
+# Forge needs the broadcaster's address up front; reading it from the keystore would ask for the
+# password one extra time.
+deployer="${REPRISE_DEPLOYER:?set REPRISE_DEPLOYER to the address of $account}"
 reactive_funding="${REPRISE_REACTIVE_FUNDING:-10ether}"
 executor_funding="${REPRISE_EXECUTOR_FUNDING:-0.02ether}"
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -24,7 +27,7 @@ recorded() {
 step() {
   local function_name="$1" rpc="$2"
   echo "deploy: $function_name on $rpc"
-  forge script script/Deploy.s.sol --sig "$function_name()" --rpc-url "$rpc" --account "$account" --broadcast --slow
+  forge script script/Deploy.s.sol --sig "$function_name()" --rpc-url "$rpc" --account "$account" --sender "$deployer" --broadcast --slow
 }
 
 recorded registry || step base base_sepolia

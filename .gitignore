@@ -9,5 +9,6 @@ coverage/
 *.log
 packages/contracts/out/
 packages/contracts/cache/
-packages/contracts/broadcast/*/31337/
 deployments/dry-run.json
+packages/contracts/broadcast/**/dry-run/
+packages/contracts/broadcast/*/31337/
