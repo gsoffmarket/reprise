@@ -34,3 +34,13 @@ export async function findApplication(sql: postgres.Sql, registry: string): Prom
     SELECT registry, executor, reactive, sender, receiver, lane_id, registered_at FROM applications WHERE registry = ${registry.toLowerCase()}`;
   return row === undefined ? null : toApplication(row);
 }
+
+/** applicationOf returns the application that enrolled a message. */
+export async function applicationOf(sql: postgres.Sql, messageId: string): Promise<Application | null> {
+  const [row] = await sql<Row[]>`
+    SELECT a.registry, a.executor, a.reactive, a.sender, a.receiver, a.lane_id, a.registered_at FROM applications a
+    JOIN chain_logs e ON e.address = a.sender AND lower(e.args->>'laneId') = a.lane_id
+    WHERE e.event_name = 'PacketEnrolled' AND e.message_id = ${messageId.toLowerCase()}
+    ORDER BY a.registered_block DESC LIMIT 1`;
+  return row === undefined ? null : toApplication(row);
+}

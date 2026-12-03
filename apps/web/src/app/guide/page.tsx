@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Code, Page, Section } from "@/components/prose";
 
 export const metadata = { title: "Integration guide" };
@@ -32,6 +33,12 @@ export default function Guide() {
 
       <Section title="Deploy an instance">
         <p>Each application gets its own registry and executor on Base Sepolia and its own reactive contract on Lasna, so funds and queues never mix.</p>
+        <p>
+          <Link href="/app/applications/new" className="text-periwinkle underline-offset-4 hover:underline">
+            Set it up in your browser
+          </Link>
+          : connect a testnet wallet, check your contracts or create a sample pair, and confirm each step. To deploy from the command line instead:
+        </p>
         <Code>{`git clone https://github.com/gsoffmarket/reprise && cd reprise
 pnpm install && (cd packages/contracts && forge build)
 cast wallet import reprise-deployer --interactive
@@ -79,6 +86,7 @@ execution gas steps 150,000 / 250,000 / 400,000 · callback gas 1,000,000
           <li>Cancel or authorize a recheck per message. Rechecks never reset lifetime caps or extend the deadline.</li>
           <li>Unpause. Cron is optional: events wake the reactive contract, cron only reconciles missed ones and is billed every tick.</li>
         </ol>
+        <p>The application page offers the same controls to the owner's wallet. From the command line:</p>
         <Code>{`./scripts/demo.sh status | pause | resume | cron on|off | app-pause | app-unpause`}</Code>
       </Section>
     </Page>

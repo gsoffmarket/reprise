@@ -110,7 +110,7 @@ export default async function Landing() {
               <ButtonLink href="/app" variant="primary">{l.primary} →</ButtonLink>
               <ButtonLink href="/app/evidence" variant="ghost">{l.secondary}</ButtonLink>
             </div>
-            <Link href="/guide" className="mt-5 inline-block text-sm text-periwinkle underline-offset-4 hover:underline">
+            <Link href="/app/applications/new" className="mt-5 inline-block text-sm text-periwinkle underline-offset-4 hover:underline">
               {l.tertiary}
             </Link>
           </div>
@@ -264,10 +264,10 @@ export default async function Landing() {
         <section aria-label="Get started" className="mt-24 bg-indigo">
           <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-6 px-4 py-10 sm:px-6">
             <p className="max-w-[40ch] text-xl font-bold leading-snug text-ink">
-              Open a real recovery and check every transaction on the chains&apos; own explorers.
+              Deploy your own instance from your wallet and recover a real testnet message.
             </p>
-            <Link href="/app/messages" className="inline-flex min-h-11 items-center rounded-xs border border-ink px-5 text-[13px] font-bold uppercase text-ink hover:bg-cobalt">
-              Browse messages →
+            <Link href="/app/applications/new" className="inline-flex min-h-11 items-center rounded-xs border border-ink px-5 text-[13px] font-bold uppercase text-ink hover:bg-cobalt">
+              Set up recovery →
             </Link>
           </div>
         </section>
