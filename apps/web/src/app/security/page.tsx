@@ -9,7 +9,7 @@ export default function Security() {
         <ul className="list-disc space-y-2 pl-5">
           <li>It only ever calls the endpoint&apos;s lzReceive with the original, enrolled packet, zero value and empty extra data.</li>
           <li>It never sends a new source message, and never calls clear, skip, burn or nilify.</li>
-          <li>No endpoint call happens unless the endpoint&apos;s pending commitment equals the enrolled one.</li>
+          <li>No delivery attempt happens unless the endpoint&apos;s pending commitment equals the enrolled one.</li>
           <li>The executor accepts callbacks only from the Reactive callback proxy, on behalf of its own reactive contract.</li>
           <li>The Base registry is the authority. Pause and cancel take effect there even if the Lasna mirror is behind.</li>
           <li>The web app and indexer hold no keys. Stopping every Reprise server does not stop recovery.</li>

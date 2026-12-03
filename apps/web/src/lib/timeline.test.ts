@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { recoveryStatuses } from "@reprise/shared";
 import { describe, expect, test } from "vitest";
 import { type StoredEvent, view } from "./timeline.ts";
 
@@ -14,7 +15,7 @@ describe("view", () => {
     expect(message.protocolState).toBe("DELIVERED");
     expect(message.delivery?.actor).toBe("reprise");
     expect(message.delivery?.txHash).toBe("0xfab714d020047e241b4de3d9b4371c73ff449e46c5c21892a9b7e59e2e5ee4b2");
-    expect(message.schedulerState).toBe("STOPPED_DELIVERED");
+    expect(message.scheduler?.status).toBe("STOPPED_DELIVERED");
   });
 
   test("orders every check as request, destination result, observation, despite clock skew", () => {
@@ -39,10 +40,21 @@ describe("view", () => {
     const message = view(run);
     expect(message.cause).toBe("LayerZero's delivery attempt failed: receiver paused.");
     expect(message.decision).toBe(
-      "Waited while the receiver was paused, without calling the endpoint, then retried when the receiver signalled it was ready.",
+      "Waited while the receiver was paused, without attempting delivery, then retried when the receiver signalled it was ready.",
     );
     expect(message.action).toBe("Reprise re-executed the original packet. No new source transfer was initiated.");
-    expect(message.timeline.filter((entry) => entry.title === "Waiting, no endpoint call")).toHaveLength(1);
+    expect(message.timeline.filter((entry) => entry.title === "Waiting, no delivery attempt")).toHaveLength(1);
+  });
+
+  test("explains a review flag on a message another executor delivered", () => {
+    const needsReview = recoveryStatuses.indexOf("NEEDS_REVIEW");
+    const external = run
+      .filter((event) => event.eventName !== "ExecutionAttempt")
+      .map((event) => (event.eventName === "RecoveryDecision" ? { ...event, args: { ...event.args, status: needsReview } } : event));
+    const message = view(external);
+    expect(message.delivery?.actor).toBe("external");
+    expect(message.scheduler?.label).toBe("Stopped, no action needed");
+    expect(message.scheduler?.explanation).toContain("nothing left to review");
   });
 
   test("does not claim delivery from the endpoint event alone", () => {

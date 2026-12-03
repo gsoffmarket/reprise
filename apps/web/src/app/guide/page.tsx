@@ -56,7 +56,7 @@ execution gas steps 150,000 / 250,000 / 400,000 · callback gas 1,000,000
       <Section title="Outcomes you will see">
         <dl className="divide-y divide-line rounded-xs border border-line">
           {[
-            ["WAIT", "Verified, but the receiver is not ready, the app is paused or a cooldown applies. No endpoint call."],
+            ["WAIT", "Verified, but the receiver is not ready, the app is paused or a cooldown applies. No delivery attempt."],
             ["NOT_VERIFIED", "No pending commitment yet. Rechecked within the check budget."],
             ["EXECUTED", "The original packet ran and the endpoint commitment cleared."],
             ["RETRY_REVERTED", "The attempt reverted; the next gas step is used only if the policy allows it."],
