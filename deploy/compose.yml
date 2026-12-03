@@ -1,5 +1,8 @@
 # Production read model on the VPS: PostgreSQL (TLS, reachable by the hosted web app through a
 # read-only role) and the indexer. Secrets come from deploy/.env, which never leaves the server.
+# The project name is fixed so containers, volumes and networks never collide with other stacks on a
+# shared host.
+name: reprise
 services:
   certs:
     image: alpine:3.21
