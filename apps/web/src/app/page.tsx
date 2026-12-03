@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RouteStrip, SignalField } from "@/components/signal-field";
 import { ButtonLink, SiteFooter, SiteHeader, Tx } from "@/components/ui";
 import { copy } from "@/copy";
 import { db } from "@/lib/db";
@@ -96,7 +97,9 @@ export default async function Landing() {
     <>
       <SiteHeader />
       <main id="main">
-        <section className="mx-auto grid max-w-[1200px] items-start gap-12 px-4 pb-20 pt-16 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:pt-24">
+        <div className="relative overflow-hidden">
+        <SignalField className="pointer-events-none absolute inset-0 h-full w-full opacity-50" />
+        <section className="relative mx-auto grid max-w-[1200px] items-start gap-12 px-4 pb-20 pt-16 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:pt-24">
           <div>
             <p className="label">{l.descriptor}</p>
             <h1 className="mt-5 max-w-[15ch] text-[40px] leading-[1.04] tracking-[-0.02em] sm:text-[60px]">{l.headline}</h1>
@@ -136,6 +139,20 @@ export default async function Landing() {
               </div>
             </aside>
           ) : null}
+        </section>
+        </div>
+
+        <section aria-labelledby="replay" className="border-t border-line">
+          <div className="mx-auto max-w-[1200px] px-4 pt-8 sm:px-6">
+            <h2 id="replay" className="label">
+              One recovery, replayed
+            </h2>
+            <p className="sr-only">
+              Ethereum Sepolia sends the message; the original delivery fails on Base Sepolia; Reactive Lasna reacts and asks Base to check again; the
+              original message is delivered once.
+            </p>
+          </div>
+          <RouteStrip className="mx-auto block h-[240px] w-full max-w-[1200px]" />
         </section>
 
         {metrics ? (
