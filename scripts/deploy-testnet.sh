@@ -20,25 +20,33 @@ base_proxy=0x476F44b11F5C942c58f4c8E3d0300E5710743585
 
 cd "$root/packages/contracts"
 
+# A step counts as done only if its address is recorded *and* has code: Forge writes the manifest
+# during simulation, so a broadcast that later fails would otherwise look complete.
 recorded() {
-  [ -n "$(jq -r ".$1 // empty" "$manifest")" ]
+  local address
+  address="$(jq -r ".$1 // empty" "$manifest")"
+  [ -n "$address" ] && [ "$(cast codesize "$address" --rpc-url "$2")" != "0" ]
 }
 
+# The optional third argument is Forge's gas estimate multiplier in percent (default 130).
 step() {
-  local function_name="$1" rpc="$2"
+  local function_name="$1" rpc="$2" multiplier="${3:-130}"
   echo "deploy: $function_name on $rpc"
-  forge script script/Deploy.s.sol --sig "$function_name()" --rpc-url "$rpc" --account "$account" --sender "$deployer" --broadcast --slow
+  forge script script/Deploy.s.sol --sig "$function_name()" --rpc-url "$rpc" --account "$account" \
+    --sender "$deployer" --broadcast --slow --gas-estimate-multiplier "$multiplier"
 }
 
-recorded registry || step base base_sepolia
-recorded demoSender || step source sepolia
-if ! recorded reactive; then
+recorded registry base_sepolia || step base base_sepolia
+# Creating the sender calls the endpoint and ran out of gas at the default estimate on Sepolia.
+# Lasna gets no extra margin: there the whole limit is reserved up front at a 200 gwei cap.
+recorded demoSender sepolia || step source sepolia 200
+if ! recorded reactive lasna; then
   step reactive lasna
   echo "deploy: funding reactive contract reserves with $reactive_funding"
   cast send "$system" 'depositTo(address)' "$(jq -r .reactive "$manifest")" \
     --value "$reactive_funding" --rpc-url lasna --account "$account"
 fi
-if ! recorded executor; then
+if ! recorded executor base_sepolia; then
   step destination base_sepolia
   echo "deploy: funding executor reserves with $executor_funding"
   cast send "$base_proxy" 'depositTo(address)' "$(jq -r .executor "$manifest")" \
