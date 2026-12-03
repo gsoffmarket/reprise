@@ -31,7 +31,13 @@ library Identity {
     function laneId(Lane memory lane, uint256 dstChainId) internal pure returns (bytes32) {
         return keccak256(
             abi.encode(
-                lane.srcChainId, lane.srcEid, lane.sender, dstChainId, lane.dstEid, lane.receiver, lane.endpoint
+                lane.srcChainId,
+                lane.srcEid,
+                lane.sender,
+                dstChainId,
+                lane.dstEid,
+                lane.receiver,
+                lane.endpoint
             )
         );
     }
