@@ -1,8 +1,9 @@
 // Pure translation from a decoded log to a stored row, including the keys that tie events on three
 // chains to one message. Kept free of I/O so it can be tested directly.
 import { type Hex, getAddress } from "viem";
-import { messageId as computeMessageId } from "@reprise/shared";
-import { destination, receiver } from "./chains.ts";
+import { addressToBytes32, messageId as computeMessageId } from "@reprise/shared";
+import { destination } from "./chains.ts";
+import type { Application } from "./discovery.ts";
 
 /** DecodedLog is a log after ABI decoding, with its position on chain. */
 export type DecodedLog = {
@@ -38,13 +39,25 @@ type Origin = { srcEid: number; sender: Hex; nonce: bigint };
 
 const endpointEvents = new Set(["PacketVerified", "PacketDelivered", "LzReceiveAlert"]);
 
-/** toRow returns the stored form of a log, or null for endpoint traffic that belongs to other apps. */
-export function toRow(log: DecodedLog): Row | null {
+// Applications run their own sender code, so a notice is believed only about the sender that emitted it:
+// the id must be the one that sender, receiver and GUID produce.
+function isOwnEnrollment(log: DecodedLog, guid: Hex | null, applications: Application[]): boolean {
+  const { laneId, messageId, srcEid, sender, nonce } = log.args as { laneId: string; messageId: string; srcEid: number; sender: Hex; nonce: bigint };
+  const emitter = log.address.toLowerCase();
+  const application = applications.find((app) => app.lane_id === laneId.toLowerCase() && app.sender === emitter);
+  if (application === undefined || guid === null || sender.toLowerCase() !== addressToBytes32(emitter as Hex)) return false;
+  return messageId === computeMessageId({ ...destination, receiver: getAddress(application.receiver) }, { srcEid, sender, nonce }, guid);
+}
+
+/** toRow returns the stored form of a log, or null when it belongs to no followed application. */
+export function toRow(log: DecodedLog, applications: Application[]): Row | null {
   const args = log.args;
-  if (endpointEvents.has(log.eventName) && String(args.receiver).toLowerCase() !== receiver) return null;
+  const receiver = String(args.receiver).toLowerCase();
+  if (endpointEvents.has(log.eventName) && !applications.some((application) => application.receiver === receiver)) return null;
 
   const origin = args.origin as Origin | undefined;
   const guid = (args.guid as Hex | undefined) ?? null;
+  if (log.eventName === "PacketEnrolled" && !isOwnEnrollment(log, guid, applications)) return null;
   let messageId = (args.messageId as Hex | undefined) ?? null;
   // The endpoint's alert carries origin and GUID but no Reprise id; derive it so it joins the timeline.
   if (messageId === null && origin !== undefined && guid !== null) {

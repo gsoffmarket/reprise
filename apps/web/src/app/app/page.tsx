@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import { contracts, funding } from "@/lib/deployment";
 import { utc } from "@/lib/format";
 import { listMessages, policyEvent, recentEvents, stats } from "@/lib/messages";
-import { decodePolicy } from "@/lib/policy";
+import { decodePolicy } from "@reprise/shared";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Overview" };
