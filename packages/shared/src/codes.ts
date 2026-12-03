@@ -51,6 +51,23 @@ export const reasons = [
   "DELIVERY_PROVEN",
 ] as const;
 
+/** recoveryStatuses lists RepriseReactive.Status, the scheduler's view of a message, in ordinal order. */
+export const recoveryStatuses = [
+  "NONE",
+  "WAIT_GRACE",
+  "WAIT_CONDITION",
+  "WAIT_VERIFICATION",
+  "WAIT_COOLDOWN",
+  "REQUESTED",
+  "STOPPED_DELIVERED",
+  "STOPPED_NO_PENDING",
+  "EXPIRED",
+  "CANCELLED",
+  "NEEDS_REVIEW",
+  "SUSPENDED_POLICY",
+] as const;
+
+export type RecoveryStatus = (typeof recoveryStatuses)[number];
 export type Outcome = (typeof outcomes)[number];
 export type Reason = (typeof reasons)[number];
 
@@ -59,6 +76,13 @@ export function outcomeAt(ordinal: number): Outcome {
   const outcome = outcomes[ordinal];
   if (outcome === undefined) throw new RangeError(`unknown outcome ordinal ${ordinal}: upgrade @reprise/shared`);
   return outcome;
+}
+
+/** recoveryStatusAt parses an on-chain ordinal; an unknown ordinal means the ABI moved ahead of this build. */
+export function recoveryStatusAt(ordinal: number): RecoveryStatus {
+  const status = recoveryStatuses[ordinal];
+  if (status === undefined) throw new RangeError(`unknown recovery status ordinal ${ordinal}: upgrade @reprise/shared`);
+  return status;
 }
 
 /** reasonAt parses an on-chain ordinal; an unknown ordinal means the ABI moved ahead of this build. */
