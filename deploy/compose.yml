@@ -29,13 +29,20 @@ services:
       - data:/var/lib/postgresql/data
       - certs:/certs:ro
       - ./reader-role.sh:/docker-entrypoint-initdb.d/reader-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reprise -d reprise"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
     restart: unless-stopped
   indexer:
     build:
       context: ..
       dockerfile: apps/indexer/Dockerfile
+    # Migrations run at start, so wait until PostgreSQL accepts connections.
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     environment:
       DATABASE_URL: postgres://reprise:${POSTGRES_PASSWORD}@postgres:5432/reprise
     restart: unless-stopped
