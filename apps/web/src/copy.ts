@@ -62,6 +62,11 @@ export const copy = {
     views: { all: "All", recovered: "Recovered by Reprise", external: "Delivered externally", open: "Open" },
   },
   message: {
+    messageState: "Message on LayerZero",
+    messageStateNote: "Whether the message itself reached your application, proven by events on Base Sepolia.",
+    schedulerState: "Reprise's own work",
+    schedulerStateNote: "Whether Reprise is still checking or has stopped. This can differ when another executor delivers first.",
+    notScheduled: "Not scheduled yet",
     causeLabel: "Cause",
     decisionLabel: "Decision",
     actionLabel: "Action",

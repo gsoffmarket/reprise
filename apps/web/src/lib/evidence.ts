@@ -50,7 +50,7 @@ const resultLabels: Record<string, string> = {
   cost: "Cost",
   gasChoice: "Gas chosen",
   failureToRecoveryBlocks: "Failure to recovery",
-  repriseEndpointCalls: "Reprise endpoint calls",
+  repriseEndpointCalls: "Reprise delivery attempts",
 };
 
 /** resultText flattens a result value for display, without inventing units. */

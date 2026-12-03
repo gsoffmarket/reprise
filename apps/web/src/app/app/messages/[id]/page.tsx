@@ -36,10 +36,22 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
           intro={<span className="break-all font-mono text-[13px]">{id}</span>}
           aside={message.delivery ? undefined : <Live />}
         >
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <Badge tone={tone}>{state}</Badge>
-            {message.schedulerState ? <Badge tone="info">{message.schedulerState.toLowerCase().replaceAll("_", " ")}</Badge> : null}
-          </div>
+          <dl className="mt-6 grid max-w-[760px] gap-px overflow-hidden rounded-xs border border-line bg-line sm:grid-cols-2">
+            <div className="bg-panel p-4">
+              <dt className="label">{copy.message.messageState}</dt>
+              <dd className="mt-2">
+                <Badge tone={tone}>{state}</Badge>
+                <p className="mt-2 text-sm text-muted">{copy.message.messageStateNote}</p>
+              </dd>
+            </div>
+            <div className="bg-panel p-4">
+              <dt className="label">{copy.message.schedulerState}</dt>
+              <dd className="mt-2">
+                <Badge tone="info">{message.scheduler?.label ?? copy.message.notScheduled}</Badge>
+                <p className="mt-2 text-sm text-muted">{copy.message.schedulerStateNote}</p>
+              </dd>
+            </div>
+          </dl>
         </PageIntro>
         <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6">
 

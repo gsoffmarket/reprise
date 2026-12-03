@@ -46,7 +46,6 @@ Indexer (read-only) ── logs from all three chains ──▶ PostgreSQL ─�
 | `packages/contracts/src/recovery/Identity.sol` | `laneId`, `messageId`, `commitment` derivations shared by all contracts |
 | `packages/contracts/src/demo/` | Demo source and receiver OApps used for live evidence |
 | `packages/shared` | ABIs, reason/outcome enums and identity functions for TypeScript |
-| `packages/sdk` | Transaction preparation and `verifyReceipt` |
 | `apps/indexer` | Long-running read-only log ingestion into PostgreSQL |
 | `apps/web` | Next.js workspace, public API and evidence pages |
 
@@ -54,7 +53,7 @@ Indexer (read-only) ── logs from all three chains ──▶ PostgreSQL ─�
 
 - Reprise never sends a source message, never calls `clear`, `skip`, `burn` or
   `nilify`, and never passes value or `extraData` to `lzReceive`.
-- No endpoint call happens unless the endpoint's pending payload hash equals the
+- No delivery attempt happens unless the endpoint's pending payload hash equals the
   enrolled `keccak256(guid ‖ message)`.
 - The Base registry is the authority for pause, cancel, policy version and
   generation. The reactive contract's copy is a mirror and can only be stricter.
@@ -87,10 +86,9 @@ Indexer (read-only) ── logs from all three chains ──▶ PostgreSQL ─�
 - Large integers: decimal strings in JSON, `numeric` in SQL, `bigint` in
   TypeScript.
 - API errors: RFC 9457 `application/problem+json` with a stable `code`.
-- Pagination: opaque keyset cursors, default 25, maximum 100.
 - API versioning: `/api/v1`, additive changes only.
 - Logging: structured JSON to stdout with request IDs; no secrets.
-- Config: environment variables validated once at startup with Zod.
+- Config: environment variables validated once at startup.
 - UI baseline: WCAG 2.2 AA; strings kept in one copy module.
 - Solidity 0.8.29, `evm_version = cancun`.
 

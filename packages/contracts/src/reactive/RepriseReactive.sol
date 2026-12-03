@@ -68,8 +68,8 @@ contract RepriseReactive is AbstractReactive, Ownable2Step {
         Reason lastReason;
     }
 
-    // Event signatures this contract decodes. Generated from the ABIs in the test suite; see
-    // test/unit/RepriseReactive.t.sol "topics match source ABIs".
+    // Event signatures this contract decodes. test/fork/RecoveryLoop.t.sol feeds it the events the real
+    // contracts emit, so a signature that drifts fails there.
     uint256 internal constant PACKET_ENROLLED_TOPIC = uint256(
         keccak256("PacketEnrolled(bytes32,bytes32,bytes32,uint32,bytes32,uint64,bytes,uint32,uint64,uint64)")
     );

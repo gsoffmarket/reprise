@@ -29,12 +29,15 @@ export type TimelineEntry = StoredEvent & { title: string; detail: string | null
 /** Delivery is positive evidence that the receiver ran the original message, and who caused it. */
 export type Delivery = { actor: "reprise" | "external"; txHash: string; blockTime: Date } | null;
 
+/** Scheduler is where Reprise's own contract stands on a message. It is separate from delivery: another
+ * executor can deliver a message Reprise had already given up on. */
+export type Scheduler = { status: string; label: string; explanation: string };
+
 /** MessageView is everything the message page renders. */
 export type MessageView = {
   timeline: TimelineEntry[];
   protocolState: "SOURCE_SENT" | "VERIFIED_PENDING" | "FAILURE_REPORTED" | "DELIVERED";
-  schedulerState: string | null;
-  schedulerReason: string | null;
+  scheduler: Scheduler | null;
   delivery: Delivery;
   checks: number;
   attempts: number;
@@ -124,7 +127,7 @@ export function describe(event: StoredEvent): Omit<TimelineEntry, keyof StoredEv
       const outcome = outcomeAt(num(a.outcome));
       const reason = reasonAt(num(a.reason));
       if (outcome === "EXECUTED") return { title: "Original message executed", detail: "Endpoint commitment cleared", tone: "ok" };
-      if (outcome === "WAIT") return { title: "Waiting, no endpoint call", detail: reasonText(reason), tone: "wait" };
+      if (outcome === "WAIT") return { title: "Waiting, no delivery attempt", detail: reasonText(reason), tone: "wait" };
       if (outcome === "NOT_VERIFIED") return { title: "Not yet verified", detail: "Checked again after cooldown", tone: "wait" };
       if (outcome === "RETRY_REVERTED") return { title: "Retry reverted", detail: reasonText(reason), tone: "fail" };
       return { title: `Check result: ${outcome.toLowerCase().replaceAll("_", " ")}`, detail: reasonText(reason), tone: "fail" };
@@ -222,6 +225,25 @@ function causalOrder(events: StoredEvent[]): StoredEvent[] {
   return ordered;
 }
 
+function schedulerOf(status: string, reason: string, delivery: Delivery): Scheduler {
+  if (delivery?.actor !== "external") {
+    const label = statusText(status);
+    return { status, label: label.charAt(0).toUpperCase() + label.slice(1), explanation: `Reason: ${reasonText(reason)}.` };
+  }
+  if (status === "NEEDS_REVIEW") {
+    return {
+      status,
+      label: "Stopped, no action needed",
+      explanation:
+        "Reprise could not confirm the delivery within its check limit, so its contract ended on “needs review”. Base Sepolia shows the message was delivered, so there is nothing left to review.",
+    };
+  }
+  if (status === "STOPPED_NO_PENDING" || status === "STOPPED_DELIVERED") {
+    return { status, label: "Stopped, no action needed", explanation: "Reprise found nothing left to deliver and stood down." };
+  }
+  return { status, label: "No action needed", explanation: `Another executor delivered the message. Reprise's contract last recorded: ${statusText(status)}.` };
+}
+
 /** view derives a message's state from its stored events. */
 export function view(events: StoredEvent[]): MessageView {
   const timeline = causalOrder(events).map((event) => ({ ...event, ...describe(event) }));
@@ -239,6 +261,8 @@ export function view(events: StoredEvent[]): MessageView {
   const lastDecision = decisions.at(-1);
   const results = timeline.filter((entry) => entry.eventName === "AttemptResult");
   const lastResult = results.at(-1);
+  const scheduler =
+    lastDecision === undefined ? null : schedulerOf(recoveryStatusAt(num(lastDecision.args.status)), reasonAt(num(lastDecision.args.reason)), delivery);
   const firstWait = results.find((entry) => outcomeAt(num(entry.args.outcome)) === "WAIT" || outcomeAt(num(entry.args.outcome)) === "RETRY_REVERTED");
 
   const alert = events.find((event) => event.eventName === "LzReceiveAlert");
@@ -252,7 +276,7 @@ export function view(events: StoredEvent[]): MessageView {
     : protocolState === "VERIFIED_PENDING"
       ? "Verified on Base Sepolia and not yet delivered."
       : "Waiting for destination verification.";
-  const waitedForReceiver = results.some((entry) => entry.title === "Waiting, no endpoint call" && entry.detail === "receiver paused");
+  const waitedForReceiver = results.some((entry) => entry.title === "Waiting, no delivery attempt" && entry.detail === "receiver paused");
   const enrolledGas = num(events.find((event) => event.eventName === "PacketEnrolled")?.args.originalExecutionGas ?? 0);
   const successfulAttempt = events.find((event) => event.eventName === "ExecutionAttempt" && event.args.success === true);
   const retryGas = successfulAttempt === undefined ? 0 : num(successfulAttempt.args.executionGas);
@@ -260,10 +284,12 @@ export function view(events: StoredEvent[]): MessageView {
     lastDecision === undefined
       ? "Not yet scheduled."
       : waitedForReceiver && delivery !== null && has("RecoveryReady")
-        ? "Waited while the receiver was paused, without calling the endpoint, then retried when the receiver signalled it was ready."
+        ? "Waited while the receiver was paused, without attempting delivery, then retried when the receiver signalled it was ready."
         : delivery?.actor === "reprise" && retryGas > enrolledGas && !waitedForReceiver
           ? `Retried with ${retryGas.toLocaleString("en")} gas, the first policy step above the ${enrolledGas.toLocaleString("en")} the app sent.`
-          : `${lastDecision.title} (${lastDecision.detail}).`;
+          : delivery?.actor === "external" && scheduler !== null
+            ? scheduler.explanation
+            : `${lastDecision.title} (${lastDecision.detail}).`;
   const action =
     delivery?.actor === "reprise"
       ? "Reprise re-executed the original packet. No new source transfer was initiated."
@@ -276,8 +302,7 @@ export function view(events: StoredEvent[]): MessageView {
   return {
     timeline,
     protocolState,
-    schedulerState: lastDecision === undefined ? null : recoveryStatusAt(num(lastDecision.args.status)),
-    schedulerReason: lastDecision === undefined ? null : reasonAt(num(lastDecision.args.reason)),
+    scheduler,
     delivery,
     checks: Math.max(0, ...results.map((entry) => num(entry.args.checks))),
     attempts: Math.max(0, ...results.map((entry) => num(entry.args.attempts))),

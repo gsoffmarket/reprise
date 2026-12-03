@@ -28,7 +28,7 @@ const cases = [
   {
     label: "Receiver paused",
     title: "Waits for the app, then retries the original",
-    body: "Reprise checks the verified commitment and sees the receiver is not ready, so it calls nothing. When the app emits RecoveryReady, the Reactive Network wakes the scheduler and the original packet is delivered.",
+    body: "Reprise checks the verified commitment and sees the receiver is not ready, so it attempts no delivery. When the app emits RecoveryReady, the Reactive Network wakes the scheduler and the original packet is delivered.",
     run: "2026-12-03-condition-recovery",
   },
   {
