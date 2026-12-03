@@ -10,6 +10,8 @@
 
 **Live workspace:** https://reprise-dun.vercel.app (no wallet needed to inspect recorded recoveries; connect one to [set up your own](https://reprise-dun.vercel.app/app/applications/new))
 
+**Demo video:** https://youtu.be/OutOBiSe6tA (66 seconds)
+
 Reprise retries a failed LayerZero message on its destination chain once the receiving application is ready to accept it. It re-executes the original, already verified packet through `EndpointV2.lzReceive`, never a new source transfer. The decision to retry lives in a Reactive Omni contract on Lasna, so recovery keeps running with every Reprise server switched off.
 
 ## What it is
