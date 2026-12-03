@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+/*
+ * Reprise design tokens, after the Vana style (styles.refero.design): a near-black surface stack, one
+ * filled blue for the primary action, hairline borders, 2px radii, no shadows. Cofo Sans is commercial,
+ * so its stated fallbacks (Inter, JetBrains Mono) are served instead. Amber and red are additions for
+ * recovery states; every text colour below meets WCAG AA (4.5:1) on canvas and panel.
+ */
+@theme {
+  --color-canvas: #0d0d0d;
+  --color-panel: #161616;
+  --color-raised: #252525;
+  --color-steel: #3b3b3b;
+  --color-line: rgb(255 255 255 / 0.12);
+  --color-ink: #ffffff;
+  --color-body: #eaeaea;
+  --color-muted: #a1a1a1;
+  --color-indigo: #0000ff;
+  --color-cobalt: #4141fc;
+  --color-periwinkle: #8b8bfe;
+  --color-lime: #7fd579;
+  --color-amber: #e8b04b;
+  --color-red: #ff7a6e;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --radius-xs: 2px;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-canvas);
+  }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-body);
+    font-family: var(--font-sans);
+    letter-spacing: -0.01em;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-periwinkle);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
+}
+
+@layer components {
+  /* Standalone labels in the style's pixel voice: mono, uppercase, dot-prefixed. Never inside prose. */
+  .label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.25;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    color: var(--color-muted);
+  }
+  .label::before {
+    content: "• ";
+  }
+}
