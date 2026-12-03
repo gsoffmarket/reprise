@@ -28,18 +28,18 @@ recorded() {
   [ -n "$address" ] && [ "$(cast codesize "$address" --rpc-url "$2")" != "0" ]
 }
 
-# The optional third argument is Forge's gas estimate multiplier in percent (default 130).
+# Gas comes from each chain's own node (--skip-simulation). Sepolia now charges far more to create
+# contract code than Forge's local EVM assumes: the node estimated 8.1M gas for the demo sender where
+# Forge simulated about 1.2M, and two broadcasts ran out of gas.
 step() {
-  local function_name="$1" rpc="$2" multiplier="${3:-130}"
+  local function_name="$1" rpc="$2"
   echo "deploy: $function_name on $rpc"
   forge script script/Deploy.s.sol --sig "$function_name()" --rpc-url "$rpc" --account "$account" \
-    --sender "$deployer" --broadcast --slow --gas-estimate-multiplier "$multiplier"
+    --sender "$deployer" --broadcast --slow --skip-simulation
 }
 
 recorded registry base_sepolia || step base base_sepolia
-# Creating the sender calls the endpoint and ran out of gas at the default estimate on Sepolia.
-# Lasna gets no extra margin: there the whole limit is reserved up front at a 200 gwei cap.
-recorded demoSender sepolia || step source sepolia 200
+recorded demoSender sepolia || step source sepolia
 if ! recorded reactive lasna; then
   step reactive lasna
   echo "deploy: funding reactive contract reserves with $reactive_funding"
