@@ -17,6 +17,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 manifest="$root/deployments/testnet/manifest.json"
 system=0x8888888888888888888888888888888888888888
 base_proxy=0x476F44b11F5C942c58f4c8E3d0300E5710743585
+endpoint=0x6EDCE65403992e310A62460808c4b910D972f10f
 
 cd "$root/packages/contracts"
 
@@ -39,7 +40,18 @@ step() {
 }
 
 recorded registry base_sepolia || step base base_sepolia
-recorded demoSender sepolia || step source sepolia
+# Forge's script runner forks the chain locally, and public Sepolia RPCs intermittently refuse the
+# block it asks for. The sender is a single contract, so it is created directly instead.
+if ! recorded demoSender sepolia; then
+  echo "deploy: source on sepolia"
+  receiver="$(jq -r .demoReceiver "$manifest")"
+  sender="$(forge create src/demo/RecoveryDemoSender.sol:RecoveryDemoSender --rpc-url sepolia \
+    --account "$account" --broadcast --json --constructor-args \
+    "$endpoint" "$deployer" 84532 40245 "$endpoint" "$receiver" | jq -r .deployedTo)"
+  jq --arg sender "$sender" '.demoSender = $sender' "$manifest" > "$manifest.tmp" && mv "$manifest.tmp" "$manifest"
+  cast send "$sender" 'setPeer(uint32,bytes32)' 40245 "$(cast to-uint256 "$receiver")" \
+    --rpc-url sepolia --account "$account"
+fi
 if ! recorded reactive lasna; then
   step reactive lasna
   echo "deploy: funding reactive contract reserves with $reactive_funding"
