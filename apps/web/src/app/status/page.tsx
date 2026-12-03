@@ -1,3 +1,4 @@
+import { Live } from "@/components/live";
 import { Page, Section } from "@/components/prose";
 import { Badge } from "@/components/ui";
 import { db } from "@/lib/db";
@@ -14,7 +15,7 @@ export default async function Status() {
   const chains = await chainHealth(db());
   const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";
   return (
-    <Page title="Status" intro="Live probes of the read model. Recovery itself runs on-chain and does not depend on anything on this page.">
+    <Page aside={<Live />} title="Status" intro="Live probes of the read model. Recovery itself runs on-chain and does not depend on anything on this page.">
       <Section title="Indexer">
         <ul className="divide-y divide-line rounded-xs border border-line">
           {chains.map((chain) => {

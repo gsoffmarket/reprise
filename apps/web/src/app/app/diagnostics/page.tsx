@@ -1,3 +1,5 @@
+import { PageIntro } from "@/components/page-intro";
+import { Live } from "@/components/live";
 import Link from "next/link";
 import { Badge, SiteFooter, SiteHeader, Tx } from "@/components/ui";
 import { db } from "@/lib/db";
@@ -16,7 +18,7 @@ function tone(report: Report): Tone {
 
 function ReportCard({ title, report, children }: { title: string; report: Report | null; children?: React.ReactNode }) {
   return (
-    <section aria-label={title} className="rounded-xs border border-line bg-panel">
+    <section aria-label={title} className="reveal rounded-xs border border-line bg-panel">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-6 py-4">
         <h2 className="text-xl">{title}</h2>
         {report ? <Badge tone={tone(report)}>{`${report.verdict} · ${report.confidence.replaceAll("_", " ")}`}</Badge> : null}
@@ -57,13 +59,14 @@ export default async function Diagnostics() {
   return (
     <>
       <SiteHeader />
-      <main id="main" className="mx-auto max-w-[1200px] space-y-8 px-4 py-12 sm:px-6">
-        <div>
-          <h1 className="text-[32px] tracking-[-0.02em]">Diagnostics</h1>
-          <p className="mt-2 max-w-[72ch] text-sm text-muted">
-            Independent read-only checks from Reactive&apos;s own diagnostic server. They advise; they never authorize or trigger recovery.
-          </p>
-        </div>
+      <main id="main">
+        <PageIntro
+          eyebrow="Reactive MCP · read-only"
+          title="Diagnostics"
+          intro="Independent checks from Reactive's own diagnostic server. They advise; they never authorize or trigger recovery."
+          aside={<Live />}
+        />
+        <div className="mx-auto max-w-[1200px] space-y-8 px-4 py-10 sm:px-6">
         <ReportCard title="Reactive contract health" report={health} />
         {latest ? (
           <ReportCard title="Latest reaction trace" report={trace}>
@@ -79,6 +82,7 @@ export default async function Diagnostics() {
             </p>
           </ReportCard>
         ) : null}
+        </div>
       </main>
       <SiteFooter />
     </>

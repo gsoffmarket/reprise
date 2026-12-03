@@ -1,3 +1,4 @@
+import { PageIntro } from "@/components/page-intro";
 import Link from "next/link";
 import { SiteFooter, SiteHeader, Tx } from "@/components/ui";
 import { copy } from "@/copy";
@@ -10,12 +11,12 @@ export default function Evidence() {
   return (
     <>
       <SiteHeader />
-      <main id="main" className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6">
-        <h1 className="text-[32px] tracking-[-0.02em]">{copy.evidence.title}</h1>
-        <p className="mt-2 max-w-[72ch] text-sm text-muted">{copy.evidence.intro}</p>
-        <nav aria-label="Recorded runs" className="mt-8 grid gap-3 md:grid-cols-3">
+      <main id="main">
+        <PageIntro eyebrow="Recorded testnet runs" title={copy.evidence.title} intro={copy.evidence.intro} />
+        <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6">
+        <nav aria-label="Recorded runs" className="grid gap-3 md:grid-cols-3">
           {runs.map((run, index) => (
-            <a key={run.slug} href={`#${run.slug}`} className="rounded-xs border border-line bg-panel p-5 hover:border-periwinkle">
+            <a key={run.slug} href={`#${run.slug}`} className="rounded-xs border border-line bg-panel p-5 transition-colors hover:border-periwinkle">
               <p className="font-mono text-[12px] uppercase text-muted">
                 Run 0{index + 1} · {run.date}
               </p>
@@ -24,7 +25,7 @@ export default function Evidence() {
           ))}
         </nav>
         {runs.map((run) => (
-          <article key={run.slug} id={run.slug} className="mt-10 scroll-mt-6 rounded-xs border border-line bg-panel">
+          <article key={run.slug} id={run.slug} className="reveal mt-10 scroll-mt-6 rounded-xs border border-line bg-panel">
             <header className="border-b border-line px-6 py-5">
               <p className="font-mono text-[12px] uppercase text-muted">
                 {run.date} · {run.messages.length} message{run.messages.length === 1 ? "" : "s"} ·{" "}
@@ -81,6 +82,7 @@ export default function Evidence() {
             </div>
           </article>
         ))}
+        </div>
       </main>
       <SiteFooter />
     </>

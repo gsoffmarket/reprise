@@ -180,7 +180,7 @@ export default async function Landing() {
           </h2>
           <div className="mt-10 grid gap-4 md:grid-cols-3">
             {cases.map((item) => (
-              <article key={item.label} className="flex flex-col rounded-xs border border-line bg-panel p-6">
+              <article key={item.label} className="reveal flex flex-col rounded-xs border border-line bg-panel p-6 transition-colors hover:border-periwinkle/60">
                 <p className="font-mono text-[12px] uppercase text-amber">{item.label}</p>
                 <h3 className="mt-4 text-lg leading-snug">{item.title}</h3>
                 <p className="mt-3 flex-1 text-sm leading-relaxed">{item.body}</p>
@@ -199,7 +199,7 @@ export default async function Landing() {
           </h2>
           <ol className="mt-10 grid gap-4 lg:grid-cols-3">
             {chains.map((chain, index) => (
-              <li key={chain.name} className="relative rounded-xs border border-line">
+              <li key={chain.name} className="reveal relative rounded-xs border border-line transition-colors hover:border-periwinkle/60">
                 <div className="flex items-center justify-between border-b border-line px-5 py-3">
                   <span className="font-mono text-[12px] uppercase text-muted">
                     0{index + 1} · {chain.role}
@@ -247,7 +247,7 @@ export default async function Landing() {
                 Each rule is enforced on-chain by the executor or the registry, and covered by tests against the real LayerZero endpoint.
               </p>
             </div>
-            <ul className="grid gap-px overflow-hidden rounded-xs border border-line bg-line sm:grid-cols-2">
+            <ul className="reveal grid gap-px overflow-hidden rounded-xs border border-line bg-line sm:grid-cols-2">
               {guarantees.map((guarantee) => (
                 <li key={guarantee} className="flex gap-3 bg-canvas p-5 text-sm leading-relaxed">
                   <span aria-hidden="true" className="font-mono text-lime">
