@@ -1,0 +1,25 @@
+{
+  "deployer": "0xcf8d2e0E400A41C51A77F0817bf117271FD4A08F",
+  "explorers": {
+    "11155111": "https://sepolia.etherscan.io/tx/",
+    "84532": "https://sepolia.basescan.org/tx/",
+    "5318007": "https://lasna.reactscan.net/tx/"
+  },
+  "transactions": [
+    { "chainId": 84532, "action": "create DemoToken", "hash": "0xb660b6d6dc78267b0c94279000096642f04d440d4a2197849977ae5cae257a40" },
+    { "chainId": 84532, "action": "create RecoveryDemoReceiver", "hash": "0x2ee1b1a19bcce004296e0434147cb6bcc9d485380ba5db5cd7764ce021c3c740" },
+    { "chainId": 84532, "action": "fund receiver inventory (100,000 rDEMO)", "hash": "0x91ac64dc7a2775155acd415eabc97f145a5746c64f0ac65ab963ffcd7d52f338" },
+    { "chainId": 84532, "action": "create RecoveryRegistry", "hash": "0x58538200dadfad11915099769c86bcf8b3b6161e502639174b194ace8ff8d85e" },
+    { "chainId": 11155111, "action": "create RecoveryDemoSender", "hash": "0x8b8f403f507bcbb7a5e54aaa4803629270f13a59d794c2486622980818655eb8" },
+    { "chainId": 11155111, "action": "sender setPeer(Base Sepolia receiver)", "hash": "0xbea98a654edb9c9b7e3f6faae637969a550a8ec35a83538364b49e71bdebc6de" },
+    { "chainId": 5318007, "action": "create RepriseReactive", "hash": "0x86bbf1205a20d61c467b52878a0a3c31d10ea6c936e1736a7c0f9991719911df" },
+    { "chainId": 5318007, "action": "depositTo reactive reserves (2 lREACT)", "hash": "0x52bdfcf208f89f27c62a511edc79cbc07902862a84d00d5d06e1c340be150216" },
+    { "chainId": 84532, "action": "receiver setPeer(Sepolia sender)", "hash": "0x3aad4fa859b388fad5abdd5e73adac2bbe73f49c7674af5a9dc647e91d30ebae" },
+    { "chainId": 84532, "action": "create RecoveryExecutor", "hash": "0x60795720bd501b35393550c6c5adde7cb8212abea9b3bb586d6ddcdafac50eae" },
+    { "chainId": 84532, "action": "registry bindExecutor", "hash": "0x53575e9a9dc1a7b1803d352841590ebace8da33475444055766e7faf2de93876" },
+    { "chainId": 84532, "action": "registry registerLane (policy v1)", "hash": "0x8f5847a354cf2e524d6991b45010024a336e49d2df30b92954565f6a804528e2" },
+    { "chainId": 84532, "action": "depositTo executor reserves (0.005 ETH)", "hash": "0x8ee9743c87833aabdce0a48dfa9e7f8524b16e1b47edb5f854fcb4f61cb9fc8f" },
+    { "chainId": 5318007, "action": "reactive setExecutor", "hash": "0xcf7818575afb39d837ae20d8a0c8291f575042c8657547fef827684b8ed87e80" },
+    { "chainId": 5318007, "action": "reactive setCron(true)", "hash": "0xfe7c0699d53c140bb7e9ae89f72e479b97b5b71717a1f19a8fe3263f8d3ab83d" }
+  ]
+}

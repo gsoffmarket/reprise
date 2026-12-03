@@ -21,7 +21,7 @@ case "${1:-}" in
   send)
     gas="${2:?usage: demo.sh send <execution-gas> [amount]}"
     amount="${3:-25000000000000000000}"
-    beneficiary="$(cast wallet address --account "$account")"
+    beneficiary="${REPRISE_DEPLOYER:?set REPRISE_DEPLOYER to the address of $account}"
     reference="$(cast format-bytes32-string "demo-$(date -u +%Y%m%dT%H%M%SZ)")"
     fee="$(cast call "$sender" 'quote(address,uint256,bytes32,uint128)((uint256,uint256))' \
       "$beneficiary" "$amount" "$reference" "$gas" --rpc-url sepolia | tr -d '()' | cut -d, -f1 | awk '{print $1}')"
