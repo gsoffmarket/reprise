@@ -14,6 +14,9 @@ import {Identity, Lane, Packet} from "../../src/recovery/Identity.sol";
 import {Policy} from "../../src/recovery/Policy.sol";
 import {RecoveryExecutor, RecoveryRequest} from "../../src/recovery/RecoveryExecutor.sol";
 import {RecoveryRegistry} from "../../src/recovery/RecoveryRegistry.sol";
+import {RepriseReactive} from "../../src/reactive/RepriseReactive.sol";
+import {IReactive} from "reactive-lib/interfaces/IReactive.sol";
+import {ReactiveSystemDouble} from "../support/ReactiveSystemDouble.sol";
 import {Testnet} from "./Testnet.sol";
 
 /// Deploys one Reprise instance on a Base Sepolia fork against the real EndpointV2 and the real
@@ -30,7 +33,10 @@ abstract contract RecoveryFixture is Test {
     uint32 internal constant ORIGINAL_GAS = 40_000;
 
     address internal operator = makeAddr("operator");
-    address internal reactiveContract = makeAddr("reactiveContract");
+    address internal constant SYSTEM = 0x8888888888888888888888888888888888888888;
+    address internal reactiveContract;
+    RepriseReactive internal rc;
+    ReactiveSystemDouble internal system;
     DemoToken internal token;
     RecoveryDemoReceiver internal receiver;
     RecoveryRegistry internal registry;
@@ -49,11 +55,68 @@ abstract contract RecoveryFixture is Test {
         vm.startPrank(operator);
         receiver.setPeer(Testnet.SEPOLIA_EID, SOURCE_SENDER);
         registry = new RecoveryRegistry(operator, address(receiver), Testnet.ENDPOINT);
+        laneId = Identity.laneId(_lane(), block.chainid);
+        vm.etch(SYSTEM, address(new ReactiveSystemDouble()).code);
+        system = ReactiveSystemDouble(SYSTEM);
+        rc = new RepriseReactive(operator, _route());
+        reactiveContract = address(rc);
         executor =
             new RecoveryExecutor(IPayable(payable(Testnet.BASE_CALLBACK_PROXY)), reactiveContract, registry);
         registry.bindExecutor(address(executor));
-        laneId = registry.registerLane(_lane(), defaultPolicy());
+        rc.setExecutor(address(executor));
+        vm.recordLogs();
+        registry.registerLane(_lane(), defaultPolicy());
         vm.stopPrank();
+        _relay(vm.getRecordedLogs());
+    }
+
+    function _route() internal view returns (RepriseReactive.Route memory) {
+        return RepriseReactive.Route({
+            sourceChainId: Testnet.SEPOLIA_CHAIN_ID,
+            sourceEmitter: address(0x5E4D),
+            destinationChainId: block.chainid,
+            endpoint: Testnet.ENDPOINT,
+            receiver: address(receiver),
+            registry: address(registry),
+            readinessEmitter: address(receiver),
+            laneId: laneId
+        });
+    }
+
+    /// Hands every log the reactive contract is subscribed to over to react(), as the network would.
+    /// Logs from the source emitter are attributed to Sepolia; everything else to this fork's chain.
+    function _relay(Vm.Log[] memory logs) internal {
+        for (uint256 i; i < logs.length; i++) {
+            uint256 chainId = logs[i].emitter == address(0x5E4D) ? Testnet.SEPOLIA_CHAIN_ID : block.chainid;
+            _react(chainId, logs[i].emitter, logs[i].topics, logs[i].data);
+        }
+    }
+
+    function _react(uint256 chainId, address emitter, bytes32[] memory topics, bytes memory data) internal {
+        if (!system.matches(reactiveContract, chainId, emitter, topics)) return;
+        uint256[4] memory t;
+        for (uint256 i; i < topics.length; i++) {
+            t[i] = uint256(topics[i]);
+        }
+        IReactive.LogRecord memory record = IReactive.LogRecord({
+            chainId: chainId,
+            contractAddress: emitter,
+            topic0: t[0],
+            topic1: t[1],
+            topic2: t[2],
+            topic3: t[3],
+            data: data,
+            blockNumber: block.number,
+            opCode: topics.length,
+            blockHash: uint256(blockhash(block.number - 1)),
+            txHash: 0,
+            logIndex: 0
+        });
+        vm.prank(SYSTEM);
+        uint256 gasBefore = gasleft();
+        rc.react(record);
+        // Reactive Network caps a reactive transaction at 900,000 gas.
+        assertLt(gasBefore - gasleft(), 900_000, "react() within the Reactive gas cap");
     }
 
     function defaultPolicy() internal pure returns (Policy memory) {
