@@ -59,6 +59,15 @@
 }
 
 @layer components {
+  /* Panels, cards and timeline entries rise into place as they scroll into view. Scroll-driven, so no
+   * script runs; browsers without support simply show them, and reduced motion disables it above. */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
   /* Standalone labels in the style's pixel voice: mono, uppercase, dot-prefixed. Never inside prose. */
   .label {
     font-family: var(--font-mono);
@@ -70,5 +79,16 @@
   }
   .label::before {
     content: "• ";
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

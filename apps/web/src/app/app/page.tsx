@@ -1,3 +1,5 @@
+import { PageIntro } from "@/components/page-intro";
+import { Live } from "@/components/live";
 import Link from "next/link";
 import { Activity } from "@/components/activity";
 import { MessageTable } from "@/components/message-table";
@@ -16,7 +18,7 @@ export const metadata = { title: "Overview" };
 function Panel({ title, children, footer }: { title: string; children: React.ReactNode; footer?: React.ReactNode }) {
   const id = title.toLowerCase().replaceAll(" ", "-");
   return (
-    <section aria-labelledby={id} className="flex flex-col rounded-xs border border-line bg-panel">
+    <section aria-labelledby={id} className="reveal flex flex-col rounded-xs border border-line bg-panel">
       <h2 id={id} className="border-b border-line px-5 py-3 text-base">
         {title}
       </h2>
@@ -42,20 +44,17 @@ export default async function Overview() {
   return (
     <>
       <SiteHeader />
-      <main id="main" className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="label">Demo application · Ethereum Sepolia → Base Sepolia</p>
-            <h1 className="mt-3 text-[32px] tracking-[-0.02em]">{copy.overview.title}</h1>
-          </div>
-          <Link href="/status" className="text-sm text-periwinkle underline-offset-4 hover:underline">
-            Indexer status →
-          </Link>
-        </div>
-
-        <dl className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <main id="main">
+        <PageIntro
+          eyebrow="Demo application · Ethereum Sepolia → Base Sepolia"
+          title={copy.overview.title}
+          intro="Everything Reprise has seen and done for this application, counted from events on three chains."
+          aside={<Live />}
+        />
+        <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6">
+        <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {counts.map((count) => (
-            <div key={count.label} className="rounded-xs border border-line bg-panel p-5">
+            <div key={count.label} className="reveal rounded-xs border border-line bg-panel p-5 transition-colors hover:border-periwinkle/60">
               <dt className="label">{count.label}</dt>
               <dd className="mt-3 font-mono text-[32px] leading-none text-ink">{count.value}</dd>
               <dd className="mt-2 text-[13px] text-muted">{count.note}</dd>
@@ -134,7 +133,7 @@ export default async function Overview() {
 
         </div>
 
-        <section aria-labelledby="deployment" className="mt-8 rounded-xs border border-line bg-panel">
+        <section aria-labelledby="deployment" className="reveal mt-8 rounded-xs border border-line bg-panel">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3">
             <h2 id="deployment" className="text-base">
               {copy.overview.contracts}
@@ -153,6 +152,7 @@ export default async function Overview() {
             ))}
           </ul>
         </section>
+        </div>
       </main>
       <SiteFooter />
     </>

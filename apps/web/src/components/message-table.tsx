@@ -30,7 +30,7 @@ export function MessageTable({ messages, empty = copy.messages.empty }: { messag
   if (messages.length === 0) return <p className="rounded-xs border border-line bg-panel p-6 text-sm">{empty}</p>;
   const c = copy.messages.columns;
   return (
-    <div className="overflow-x-auto rounded-xs border border-line">
+    <div className="reveal overflow-x-auto rounded-xs border border-line">
       <table className="w-full min-w-[760px] border-collapse text-left text-sm">
         <thead className="bg-panel">
           <tr>

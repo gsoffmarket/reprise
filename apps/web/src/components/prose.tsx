@@ -1,16 +1,16 @@
 import type { ReactNode } from "react";
+import { PageIntro } from "./page-intro";
 import { SiteFooter, SiteHeader } from "./ui";
 
 /** Page wraps a long-form document page: one column, readable measure, the site chrome. */
-export function Page({ title, intro, toc, children }: { title: string; intro: string; toc?: string[]; children: ReactNode }) {
+export function Page({ title, intro, toc, aside, children }: { title: string; intro: string; toc?: string[]; aside?: ReactNode; children: ReactNode }) {
   return (
     <>
       <SiteHeader />
+      <PageIntro title={title} intro={intro} aside={aside} />
       <div className="mx-auto grid max-w-[1200px] gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[1fr_220px]">
         <main id="main" className="min-w-0 max-w-[760px]">
-          <h1 className="text-[32px] tracking-[-0.02em]">{title}</h1>
-          <p className="mt-3 leading-relaxed text-muted">{intro}</p>
-          <div className="mt-10 space-y-12">{children}</div>
+          <div className="space-y-12">{children}</div>
         </main>
         {toc ? (
           <nav aria-label="On this page" className="hidden lg:block">
@@ -42,7 +42,7 @@ function slug(title: string): string {
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   const id = slug(title);
   return (
-    <section aria-labelledby={id} className="scroll-mt-8 space-y-3 leading-relaxed">
+    <section aria-labelledby={id} className="reveal scroll-mt-8 space-y-3 leading-relaxed">
       <h2 id={id} className="text-xl tracking-[-0.015em]">
         {title}
       </h2>

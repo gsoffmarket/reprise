@@ -1,3 +1,5 @@
+import { PageIntro } from "@/components/page-intro";
+import { Live } from "@/components/live";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, SiteFooter, SiteHeader, Tx } from "@/components/ui";
@@ -27,16 +29,19 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
   return (
     <>
       <SiteHeader />
-      <main id="main" className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6">
-        <Link href="/app/messages" className="label hover:text-ink">
-          {copy.messages.title}
-        </Link>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <h1 className="text-[28px] tracking-[-0.02em]">Message</h1>
-          <Badge tone={tone}>{state}</Badge>
-          {message.schedulerState ? <Badge tone="info">{message.schedulerState.toLowerCase().replaceAll("_", " ")}</Badge> : null}
-        </div>
-        <p className="mt-2 break-all font-mono text-[13px] text-muted">{id}</p>
+      <main id="main">
+        <PageIntro
+          eyebrow={`Messages · nonce ${enrolled ? String(enrolled.args.nonce) : "?"}`}
+          title={message.delivery ? (message.delivery.actor === "reprise" ? "Recovered by Reprise" : "Delivered externally") : "Recovery in progress"}
+          intro={<span className="break-all font-mono text-[13px]">{id}</span>}
+          aside={message.delivery ? undefined : <Live />}
+        >
+          <div className="mt-5 flex flex-wrap items-center gap-2">
+            <Badge tone={tone}>{state}</Badge>
+            {message.schedulerState ? <Badge tone="info">{message.schedulerState.toLowerCase().replaceAll("_", " ")}</Badge> : null}
+          </div>
+        </PageIntro>
+        <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6">
 
         <dl className="mt-8 divide-y divide-line rounded-xs border border-line bg-panel">
           {[
@@ -51,7 +56,7 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
           ))}
         </dl>
 
-        <section aria-labelledby="facts" className="mt-6 rounded-xs border border-line">
+        <section aria-labelledby="facts" className="reveal mt-6 rounded-xs border border-line">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3">
             <h2 id="facts" className="text-base">
               Message facts
@@ -100,7 +105,7 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
         <p className="mt-2 max-w-[72ch] text-[13px] text-muted">{copy.message.timelineNote}</p>
         <ol className="mt-6 border-l border-line">
           {message.timeline.map((entry) => (
-            <li key={`${entry.chainId}-${entry.txHash}-${entry.logIndex}`} className="relative pb-6 pl-6">
+            <li key={`${entry.chainId}-${entry.txHash}-${entry.logIndex}`} className="reveal relative pb-6 pl-6">
               <span aria-hidden="true" className="absolute -left-[5px] top-1.5 size-[9px] rounded-full border border-line bg-canvas" />
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <Badge tone={entry.tone}>{chainNames[entry.chainId]}</Badge>
@@ -114,6 +119,7 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
             </li>
           ))}
         </ol>
+        </div>
       </main>
       <SiteFooter />
     </>

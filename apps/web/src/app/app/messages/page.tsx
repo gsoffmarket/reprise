@@ -1,3 +1,5 @@
+import { PageIntro } from "@/components/page-intro";
+import { Live } from "@/components/live";
 import Link from "next/link";
 import { MessageTable } from "@/components/message-table";
 import { SiteFooter, SiteHeader } from "@/components/ui";
@@ -25,9 +27,8 @@ export default async function Messages({ searchParams }: { searchParams: Promise
   return (
     <>
       <SiteHeader />
-      <main id="main" className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6">
-        <h1 className="text-[32px] tracking-[-0.02em]">{copy.messages.title}</h1>
-        <p className="mt-2 max-w-[72ch] text-sm leading-relaxed text-muted">{copy.messages.intro}</p>
+      <main id="main">
+        <PageIntro title={copy.messages.title} intro={copy.messages.intro} aside={<Live />}>
         <nav aria-label="Filter messages" className="mt-8 flex flex-wrap gap-2">
           {(Object.keys(views) as View[]).map((view) => {
             const count = messages.filter(views[view]).length;
@@ -47,7 +48,8 @@ export default async function Messages({ searchParams }: { searchParams: Promise
             );
           })}
         </nav>
-        <div className="mt-6">
+        </PageIntro>
+        <div className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6">
           <MessageTable messages={shown} />
         </div>
       </main>
