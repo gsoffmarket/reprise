@@ -6,6 +6,9 @@
 #   scripts/demo.sh pause                           pause the Base Sepolia receiver
 #   scripts/demo.sh resume                          resume it (emits RecoveryReady)
 #   scripts/demo.sh status                          show receiver state and inventory
+#   scripts/demo.sh cron on|off                     subscribe the reactive contract to Cron100 or not
+#   scripts/demo.sh app-pause | app-unpause         pause or unpause Reprise itself in the registry
+#   scripts/demo.sh external-deliver <send-tx>      deliver a sent message yourself, as another executor
 set -euo pipefail
 
 account="${REPRISE_ACCOUNT:-reprise-deployer}"
@@ -16,6 +19,9 @@ cd "$root/packages/contracts"
 sender="$(jq -r .demoSender "$manifest")"
 receiver="$(jq -r .demoReceiver "$manifest")"
 token="$(jq -r .demoToken "$manifest")"
+registry="$(jq -r .registry "$manifest")"
+reactive="$(jq -r .reactive "$manifest")"
+endpoint=0x6EDCE65403992e310A62460808c4b910D972f10f
 
 case "${1:-}" in
   send)
@@ -39,8 +45,34 @@ case "${1:-}" in
     echo "paused: $(cast call "$receiver" 'paused()(bool)' --rpc-url base_sepolia)"
     echo "inventory: $(cast call "$token" 'balanceOf(address)(uint256)' "$receiver" --rpc-url base_sepolia)"
     ;;
+  cron)
+    case "${2:-}" in on) enabled=true ;; off) enabled=false ;; *) echo "usage: demo.sh cron on|off" >&2; exit 64 ;; esac
+    cast send "$reactive" 'setCron(bool)' "$enabled" --rpc-url lasna --account "$account"
+    ;;
+  app-pause)
+    cast send "$registry" 'setAppPaused(bool)' true --rpc-url base_sepolia --account "$account"
+    ;;
+  app-unpause)
+    cast send "$registry" 'setAppPaused(bool)' false --rpc-url base_sepolia --account "$account"
+    ;;
+  external-deliver)
+    # Reads the packet the sender enrolled in <send-tx> and executes it through the endpoint from this
+    # wallet: exactly what any third-party executor can do, outside Reprise's control.
+    send_tx="${2:?usage: demo.sh external-deliver <send-tx>}"
+    topic="$(cast keccak 'PacketEnrolled(bytes32,bytes32,bytes32,uint32,bytes32,uint64,bytes,uint32,uint64,uint64)')"
+    enrolled="$(cast receipt "$send_tx" --json --rpc-url sepolia | jq -c --arg topic "$topic" '.logs[] | select(.topics[0] == $topic)')"
+    guid="$(jq -r '.topics[3]' <<<"$enrolled")"
+    fields="$(cast abi-decode 'f()(uint32,bytes32,uint64,bytes,uint32,uint64,uint64)' "$(jq -r .data <<<"$enrolled")")"
+    src_eid="$(sed -n 1p <<<"$fields" | awk '{print $1}')"
+    sender_bytes="$(sed -n 2p <<<"$fields")"
+    nonce="$(sed -n 3p <<<"$fields" | awk '{print $1}')"
+    message="$(sed -n 4p <<<"$fields")"
+    echo "demo: delivering nonce $nonce (guid $guid) directly through the endpoint"
+    cast send "$endpoint" 'lzReceive((uint32,bytes32,uint64),address,bytes32,bytes,bytes)' \
+      "($src_eid,$sender_bytes,$nonce)" "$receiver" "$guid" "$message" 0x --rpc-url base_sepolia --account "$account"
+    ;;
   *)
-    sed -n '5,9p' "$0" >&2
+    sed -n '5,13p' "$0" >&2
     exit 64
     ;;
 esac
