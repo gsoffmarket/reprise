@@ -1,0 +1,41 @@
+# Production read model on the VPS: PostgreSQL (TLS, reachable by the hosted web app through a
+# read-only role) and the indexer. Secrets come from deploy/.env, which never leaves the server.
+services:
+  certs:
+    image: alpine:3.21
+    command: >
+      sh -c "[ -f /certs/server.key ] || (apk add --no-cache openssl >/dev/null &&
+      openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj /CN=reprise-db
+      -keyout /certs/server.key -out /certs/server.crt && chown 70:70 /certs/server.* && chmod 600 /certs/server.key)"
+    volumes:
+      - certs:/certs
+  postgres:
+    image: postgres:17-alpine
+    depends_on:
+      certs:
+        condition: service_completed_successfully
+    command: postgres -c ssl=on -c ssl_cert_file=/certs/server.crt -c ssl_key_file=/certs/server.key
+    environment:
+      POSTGRES_USER: reprise
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in deploy/.env}
+      POSTGRES_DB: reprise
+      WEB_READER_PASSWORD: ${WEB_READER_PASSWORD:?set in deploy/.env}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - data:/var/lib/postgresql/data
+      - certs:/certs:ro
+      - ./reader-role.sh:/docker-entrypoint-initdb.d/reader-role.sh:ro
+    restart: unless-stopped
+  indexer:
+    build:
+      context: ..
+      dockerfile: apps/indexer/Dockerfile
+    depends_on:
+      - postgres
+    environment:
+      DATABASE_URL: postgres://reprise:${POSTGRES_PASSWORD}@postgres:5432/reprise
+    restart: unless-stopped
+volumes:
+  data:
+  certs:
