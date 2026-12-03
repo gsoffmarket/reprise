@@ -61,7 +61,7 @@ flowchart LR
 |---|---|
 | Condition recovery | Waits while the receiver is paused or not ready; retries on its readiness event |
 | Gas recovery | Retries with the first policy gas step above the gas the source app enrolled; never trusts gas values in alerts |
-| Race safety | Stops with `NO_PENDING` when another executor delivers first; never pays twice |
+| Race safety | Stops with `NO_PENDING` when another executor delivers first |
 | Bounded authority | Per-message check and attempt budgets, hourly caps, recovery window, versioned policy, app pause and per-message cancel |
 | Forged-input resistance | Callbacks authenticated by proxy and sender; alerts are hints only; packet identity and commitment recomputed on Base |
 | Self-service setup | Connect a wallet, check your LayerZero apps or create a sample pair, and deploy your own instance from the browser |
