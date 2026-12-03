@@ -5,7 +5,7 @@ import { utc } from "@/lib/format";
 import { chainHealth } from "@/lib/health";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Status · Reprise" };
+export const metadata = { title: "Status" };
 
 // Indexed data older than this is labelled stale (PRD §5.2).
 const STALE_SECONDS = 60;

@@ -9,6 +9,7 @@ import { messageEvents } from "@/lib/messages";
 import { view } from "@/lib/timeline";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Message" };
 
 const messageIdPattern = /^0x[0-9a-fA-F]{64}$/;
 
@@ -18,6 +19,8 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
   const events = await messageEvents(db(), id);
   if (events === null) notFound();
   const message = view(events);
+  const enrolled = events.find((event) => event.eventName === "PacketEnrolled");
+  const success = events.find((event) => event.eventName === "ExecutionAttempt" && event.args.success === true);
   const state = copy.states[message.protocolState];
   const tone = message.protocolState === "DELIVERED" ? "ok" : message.protocolState === "FAILURE_REPORTED" ? "fail" : "wait";
 
@@ -48,13 +51,50 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
           ))}
         </dl>
 
-        <div className="mt-4 flex flex-wrap gap-x-8 gap-y-2 text-sm text-muted">
-          <span>Checks on Base: <span className="font-mono text-body">{message.checks}</span></span>
-          <span>Execution attempts: <span className="font-mono text-body">{message.attempts}</span></span>
-          <a href={`/api/v1/messages/${id}/receipt`} className="text-periwinkle underline-offset-4 hover:underline">
-            {copy.message.receipt}
-          </a>
-        </div>
+        <section aria-labelledby="facts" className="mt-6 rounded-xs border border-line">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3">
+            <h2 id="facts" className="text-base">
+              Message facts
+            </h2>
+            <a href={`/api/v1/messages/${id}/receipt`} className="text-sm text-periwinkle underline-offset-4 hover:underline">
+              {copy.message.receipt} ↓
+            </a>
+          </div>
+          <dl className="grid text-sm sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ["Route", "Ethereum Sepolia (40161) → Base Sepolia (40245)"],
+              ["Nonce", enrolled ? String(enrolled.args.nonce) : "unknown"],
+              ["Gas the app sent", enrolled ? Number(enrolled.args.originalExecutionGas).toLocaleString("en") : "unknown"],
+              ["Gas Reprise used", success ? Number(success.args.executionGas).toLocaleString("en") : "none: no Reprise execution"],
+              ["Checks on Base", String(message.checks)],
+              ["Execution attempts", String(message.attempts)],
+            ].map(([term, value]) => (
+              <div key={term} className="border-b border-line px-5 py-3 sm:border-r">
+                <dt className="label">{term}</dt>
+                <dd className="mt-1.5 text-ink">{value}</dd>
+              </div>
+            ))}
+            {enrolled ? (
+              <>
+                <div className="border-b border-line px-5 py-3 sm:border-r">
+                  <dt className="label">Source transaction</dt>
+                  <dd className="mt-1.5">
+                    <Tx chainId="11155111" hash={enrolled.txHash} />
+                  </dd>
+                </div>
+                <div className="border-b border-line px-5 py-3">
+                  <dt className="label">LayerZero Scan</dt>
+                  <dd className="mt-1.5">
+                    <a href={`https://testnet.layerzeroscan.com/tx/${enrolled.txHash}`} target="_blank" rel="noreferrer" className="text-periwinkle underline-offset-4 hover:underline">
+                      Open on layerzeroscan ↗
+                    </a>
+                  </dd>
+                </div>
+              </>
+            ) : null}
+          </dl>
+          <p className="break-all px-5 py-3 font-mono text-[12px] text-muted">GUID {String(enrolled?.args.guid ?? "unknown")}</p>
+        </section>
 
         <h2 className="mt-12 text-xl">{copy.message.timeline}</h2>
         <p className="mt-2 max-w-[72ch] text-[13px] text-muted">{copy.message.timelineNote}</p>

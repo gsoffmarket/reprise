@@ -7,7 +7,7 @@ import { RECOVER_SIGNATURE, type Report, diagnose } from "@/lib/mcp";
 import type { Tone } from "@/lib/timeline";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Diagnostics · Reprise" };
+export const metadata = { title: "Diagnostics" };
 
 function tone(report: Report): Tone {
   if (report.confidence === "proven") return report.verdict === "HEALTHY" ? "ok" : "fail";
