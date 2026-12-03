@@ -7,6 +7,7 @@ type Sql = postgres.Sql;
 
 type LogRow = {
   chain_id: string;
+  block_number: string;
   block_time: Date;
   tx_hash: string;
   log_index: number;
@@ -17,6 +18,7 @@ type LogRow = {
 function toEvent(row: LogRow): StoredEvent {
   return {
     chainId: row.chain_id,
+    blockNumber: Number(row.block_number),
     blockTime: row.block_time,
     txHash: row.tx_hash,
     logIndex: row.log_index,
@@ -139,7 +141,7 @@ export async function stats(sql: Sql, messages: MessageSummary[]): Promise<Stats
 /** recentEvents returns the latest stored events across all three chains for the activity feed. */
 export async function recentEvents(sql: Sql, limit: number): Promise<(StoredEvent & { messageId: string | null })[]> {
   const rows = await sql<(LogRow & { message_id: string | null })[]>`
-    SELECT chain_id::text, block_time, tx_hash, log_index, event_name, args, message_id FROM chain_logs
+    SELECT chain_id::text, block_number, block_time, tx_hash, log_index, event_name, args, message_id FROM chain_logs
     WHERE event_name IN ('PacketEnrolled', 'LzReceiveAlert', 'CallbackRequested', 'AttemptResult', 'ExecutionAttempt',
       'DemoDelivered', 'RecoveryReady', 'ReceiverPausedChanged', 'AppPaused', 'PolicyConfigured', 'CronChanged')
     ORDER BY block_time DESC, log_index DESC
@@ -168,9 +170,9 @@ export async function messageEvents(sql: Sql, messageId: string): Promise<Stored
       WHERE message_id = ${messageId.toLowerCase()} OR guid = ${enrollment.guid}
         OR (src_eid = ${enrollment.src_eid} AND sender = ${enrollment.sender} AND nonce = ${enrollment.nonce})
     ), span AS (SELECT min(block_time) AS opened, max(block_time) AS closed FROM own)
-    SELECT chain_id::text, block_time, tx_hash, log_index, event_name, args FROM own
+    SELECT chain_id::text, block_number, block_time, tx_hash, log_index, event_name, args FROM own
     UNION
-    SELECT l.chain_id::text, l.block_time, l.tx_hash, l.log_index, l.event_name, l.args FROM chain_logs l, span
+    SELECT l.chain_id::text, l.block_number, l.block_time, l.tx_hash, l.log_index, l.event_name, l.args FROM chain_logs l, span
     WHERE l.event_name IN ('ReceiverPausedChanged', 'RecoveryReady') AND l.block_time BETWEEN span.opened - interval '10 minutes' AND span.closed`;
   return rows.map(toEvent);
 }

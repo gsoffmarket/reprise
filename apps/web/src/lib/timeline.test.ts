@@ -17,13 +17,22 @@ describe("view", () => {
     expect(message.schedulerState).toBe("STOPPED_DELIVERED");
   });
 
-  test("orders each Lasna observation after the Base event it observed, despite clock skew", () => {
-    const names = view(run).timeline.map((entry) => entry.eventName);
-    for (let i = 0; i < names.length; i++) {
-      if (names[i] !== "ResultObserved") continue;
-      expect(names.slice(0, i), `ResultObserved at ${i} must follow an AttemptResult`).toContain("AttemptResult");
+  test("orders every check as request, destination result, observation, despite clock skew", () => {
+    const { timeline } = view(run);
+    const at = (name: string, requestId: unknown) => timeline.findIndex((entry) => entry.eventName === name && entry.args.requestId === requestId);
+    const requests = timeline.filter((entry) => entry.eventName === "CallbackRequested").map((entry) => entry.args.requestId);
+    expect(requests).toHaveLength(3);
+    for (const id of requests) {
+      expect(at("CallbackRequested", id), `request ${id} before its result`).toBeLessThan(at("AttemptResult", id));
+      expect(at("AttemptResult", id), `result ${id} before it is observed`).toBeLessThan(at("ResultObserved", id));
     }
-    expect(names.indexOf("AlertObserved")).toBeGreaterThan(names.indexOf("LzReceiveAlert"));
+  });
+
+  test("shows the resume before the check it triggered and the scheduler stopping last", () => {
+    const titles = view(run).timeline.map((entry) => entry.title);
+    expect(titles.indexOf("Receiver signalled it is ready")).toBeLessThan(titles.indexOf("Reactive requested check #3"));
+    expect(titles.indexOf("Original message executed")).toBeLessThan(titles.indexOf("Scheduler stopped after delivery"));
+    expect(titles.at(-1)).toBe("Scheduler stopped after delivery");
   });
 
   test("explains the waits that preceded delivery", () => {
