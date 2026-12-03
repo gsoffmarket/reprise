@@ -86,6 +86,7 @@ export const copy = {
   footer: {
     blurb: "Autonomous LayerZero message recovery for omnichain application operators, driven by Reactive Network.",
     legal: "MIT licensed · Testnet only · Not audited · No real funds",
+    event: "Built for the Reactive Omni Buildathon",
   },
   freshness: { stale: "Chain data may be out of date. Last indexed" },
 } as const;

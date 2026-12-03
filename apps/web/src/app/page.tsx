@@ -271,7 +271,7 @@ export default async function Landing() {
           </div>
         </section>
       </main>
-      <SiteFooter />
+      <SiteFooter flush />
     </>
   );
 }
