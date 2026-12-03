@@ -8,6 +8,11 @@
 set -euo pipefail
 
 account="${REPRISE_ACCOUNT:-reprise-deployer}"
+# Unattended runs read the keystore password from a file the operator created (mode 600); without it,
+# Foundry prompts as usual. The password itself never appears in this script or its output.
+password_file="${REPRISE_PASSWORD_FILE:-$HOME/.foundry/$account.password}"
+signer=(--account "$account")
+[ -f "$password_file" ] && signer+=(--password-file "$password_file")
 # Forge needs the broadcaster's address up front; reading it from the keystore would ask for the
 # password one extra time.
 deployer="${REPRISE_DEPLOYER:?set REPRISE_DEPLOYER to the address of $account}"
@@ -37,7 +42,7 @@ step() {
   local function_name="$1" rpc="$2"
   shift 2
   echo "deploy: $function_name on $rpc"
-  forge script script/Deploy.s.sol --sig "$function_name()" --rpc-url "$rpc" --account "$account" \
+  forge script script/Deploy.s.sol --sig "$function_name()" --rpc-url "$rpc" "${signer[@]}" \
     --sender "$deployer" --broadcast --slow --skip-simulation "$@"
 }
 
@@ -53,23 +58,23 @@ if ! recorded demoSender sepolia; then
   echo "deploy: source on sepolia"
   receiver="$(jq -r .demoReceiver "$manifest")"
   sender="$(forge create src/demo/RecoveryDemoSender.sol:RecoveryDemoSender --rpc-url sepolia \
-    --account "$account" --broadcast --json --constructor-args \
+    "${signer[@]}" --broadcast --json --constructor-args \
     "$endpoint" "$deployer" 84532 40245 "$endpoint" "$receiver" | jq -r .deployedTo)"
   jq --arg sender "$sender" '.demoSender = $sender' "$manifest" > "$manifest.tmp" && mv "$manifest.tmp" "$manifest"
   cast send "$sender" 'setPeer(uint32,bytes32)' 40245 "$(cast to-uint256 "$receiver")" \
-    --rpc-url sepolia --account "$account"
+    --rpc-url sepolia "${signer[@]}"
 fi
 if ! recorded reactive lasna; then
   step reactive lasna "${lasna_gas_price[@]}"
   echo "deploy: funding reactive contract reserves with $reactive_funding"
   cast send "$system" 'depositTo(address)' "$(jq -r .reactive "$manifest")" \
-    --value "$reactive_funding" --rpc-url lasna --account "$account"
+    --value "$reactive_funding" --rpc-url lasna "${signer[@]}"
 fi
 if ! recorded executor base_sepolia; then
   step destination base_sepolia
   echo "deploy: funding executor reserves with $executor_funding"
   cast send "$base_proxy" 'depositTo(address)' "$(jq -r .executor "$manifest")" \
-    --value "$executor_funding" --rpc-url base_sepolia --account "$account"
+    --value "$executor_funding" --rpc-url base_sepolia "${signer[@]}"
   step activate lasna "${lasna_gas_price[@]}"
 fi
 
