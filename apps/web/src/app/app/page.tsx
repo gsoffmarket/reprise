@@ -6,11 +6,12 @@ import { MessageTable } from "@/components/message-table";
 import { SiteFooter, SiteHeader, Tx } from "@/components/ui";
 import { copy } from "@/copy";
 import { addressUrl, chainNames, short } from "@/lib/chains";
+import { demoScope } from "@/lib/applications";
 import { db } from "@/lib/db";
 import { contracts, funding } from "@/lib/deployment";
 import { utc } from "@/lib/format";
 import { listMessages, policyEvent, recentEvents, stats } from "@/lib/messages";
-import { decodePolicy } from "@/lib/policy";
+import { decodePolicy } from "@reprise/shared";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Overview" };
@@ -30,8 +31,8 @@ function Panel({ title, children, footer }: { title: string; children: React.Rea
 
 export default async function Overview() {
   const sql = db();
-  const [messages, events, published, ledgers] = await Promise.all([listMessages(sql, 200), recentEvents(sql, 10), policyEvent(sql), funding()]);
-  const summary = await stats(sql, messages);
+  const [messages, events, published, ledgers] = await Promise.all([listMessages(sql, 200, demoScope), recentEvents(sql, 10, demoScope), policyEvent(sql, demoScope.registry), funding()]);
+  const summary = await stats(sql, messages, demoScope);
   const policy = published === null ? null : decodePolicy(published.encoded).policy;
   const counts = [
     { label: copy.overview.counts.enrolled, value: summary.enrolled, note: "Sent and enrolled from Sepolia" },

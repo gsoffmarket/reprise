@@ -58,7 +58,7 @@ describe("view", () => {
   });
 
   test("does not claim delivery from the endpoint event alone", () => {
-    const withoutReceipt = run.filter((event) => event.eventName !== "DemoDelivered");
+    const withoutReceipt = run.filter((event) => event.eventName !== "DemoDelivered" && event.eventName !== "ExecutionAttempt");
     expect(view(withoutReceipt).delivery).toBeNull();
     expect(view(withoutReceipt).protocolState).toBe("FAILURE_REPORTED");
   });

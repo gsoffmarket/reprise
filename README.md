@@ -77,7 +77,7 @@ Measured on testnet on 3 December 2026 with the deployment in [`deployments/test
 | [Gas recovery](evidence/runs/2026-12-03-gas-recovery.json) | A message sent with 40,000 execution gas failed (empty revert); Reprise re-executed it at 150,000 gas four Base blocks after the alert. |
 | [Executor race](evidence/runs/2026-12-03-executor-race.json) | One message delivered externally after Reprise had seen it verified: `NO_PENDING`, stopped at once. One delivered by LayerZero's own executor before Reprise saw it verified: 8 bounded checks, then `NEEDS_REVIEW`. No second payout in either case. |
 | Contracts | 41 Foundry tests against the real EndpointV2 on Base Sepolia and Sepolia forks, including 8 full-loop tests; peak `react()` gas about 704k of the 900k cap. |
-| TypeScript | 16 tests, including identity and timeline checks against ids and events produced by the live deployment. |
+| TypeScript | 19 tests, including identity and timeline checks against ids and events produced by the live deployment. |
 
 Reproduce the test counts with `forge test` in `packages/contracts` and `pnpm -r test` at the root.
 
@@ -124,7 +124,7 @@ Open http://localhost:3100. The indexer backfills the recorded runs from the dep
 ## Reproduce the results
 
 1. Run the contract tests: `cd packages/contracts && forge test` (41 tests, real endpoint on forks).
-2. Run the TypeScript tests: `pnpm -r test` (16 tests).
+2. Run the TypeScript tests: `pnpm -r test` (19 tests).
 3. Deploy your own instance with a funded keystore account (Sepolia ETH, Base Sepolia ETH, Lasna lREACT):
    `REPRISE_DEPLOYER=<address> ./scripts/deploy-testnet.sh`. Addresses land in `deployments/testnet/manifest.json`.
 4. Condition recovery: `./scripts/demo.sh pause`, `./scripts/demo.sh send 200000`, wait for `WAIT`, then `./scripts/demo.sh resume`.
