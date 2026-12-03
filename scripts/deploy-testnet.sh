@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Deploys one Reprise instance to Ethereum Sepolia, Base Sepolia and Reactive Lasna with the Foundry
+# keystore account named in REPRISE_ACCOUNT (default: reprise-deployer). Each step is skipped when the
+# manifest already records its result, so a failed run can simply be re-run.
+#
+# Funding defaults are sized from measured costs: Lasna base fee is 100 gwei, a reaction costs about
+# 0.015 lREACT and Cron100 ticks roughly 800 times a day; Base Sepolia callbacks cost a fraction of that.
+set -euo pipefail
+
+account="${REPRISE_ACCOUNT:-reprise-deployer}"
+reactive_funding="${REPRISE_REACTIVE_FUNDING:-10ether}"
+executor_funding="${REPRISE_EXECUTOR_FUNDING:-0.02ether}"
+root="$(cd "$(dirname "$0")/.." && pwd)"
+manifest="$root/deployments/testnet/manifest.json"
+system=0x8888888888888888888888888888888888888888
+base_proxy=0x476F44b11F5C942c58f4c8E3d0300E5710743585
+
+cd "$root/packages/contracts"
+
+recorded() {
+  [ -n "$(jq -r ".$1 // empty" "$manifest")" ]
+}
+
+step() {
+  local function_name="$1" rpc="$2"
+  echo "deploy: $function_name on $rpc"
+  forge script script/Deploy.s.sol --sig "$function_name()" --rpc-url "$rpc" --account "$account" --broadcast --slow
+}
+
+recorded registry || step base base_sepolia
+recorded demoSender || step source sepolia
+if ! recorded reactive; then
+  step reactive lasna
+  echo "deploy: funding reactive contract reserves with $reactive_funding"
+  cast send "$system" 'depositTo(address)' "$(jq -r .reactive "$manifest")" \
+    --value "$reactive_funding" --rpc-url lasna --account "$account"
+fi
+if ! recorded executor; then
+  step destination base_sepolia
+  echo "deploy: funding executor reserves with $executor_funding"
+  cast send "$base_proxy" 'depositTo(address)' "$(jq -r .executor "$manifest")" \
+    --value "$executor_funding" --rpc-url base_sepolia --account "$account"
+  step activate lasna
+fi
+
+echo "deploy: complete"
+jq . "$manifest"
