@@ -1,0 +1,133 @@
+{
+  "scenario": "external executor race",
+  "date": "2026-12-03",
+  "controlledConditions": "To make an external delivery land before Reprise's, the operator paused Reprise for the application in the registry, resumed the receiver, delivered nonce 4 directly through the endpoint from their own wallet, then unpaused Reprise. Nonce 5 was not staged: LayerZero's own executor retried and delivered it after the receiver resumed. Cron100 was on.",
+  "deployment": "deployments/testnet/manifest.json",
+  "chains": {
+    "source": 11155111,
+    "destination": 84532,
+    "reactive": 5318007
+  },
+  "operatorActions": [
+    {
+      "chainId": 84532,
+      "action": "receiver pause()",
+      "tx": "0xfbd57f1c58ff0861c6e068c543b8adb5f29fab632894ff82f683e353e604239e"
+    },
+    {
+      "chainId": 11155111,
+      "action": "demo send, nonce 4 (200,000 execution gas)",
+      "tx": "0x8a232fe21cd1a585c07df648e3e265e383fbd209fa50b4288e291ca0c26a687c"
+    },
+    {
+      "chainId": 11155111,
+      "action": "demo send, nonce 5 (an accidental second send, kept in the run)",
+      "tx": "0xa760a4f77b96c9b74dcdff65b03a8bf710af729b017f123e270b35e6a17130ec"
+    },
+    {
+      "chainId": 84532,
+      "action": "registry setAppPaused(true), 16:30:54 UTC",
+      "tx": "0x95ce3f1e81803287b43738140540b26045e2bfbe74a8471ff0d28903f7d2d853"
+    },
+    {
+      "chainId": 84532,
+      "action": "receiver resume(), 16:31:25 UTC",
+      "tx": "0x4d9cb3b73b0c7087563a2d8bbd067d3e97f106072b7779dda65136f4cf0dbd17"
+    },
+    {
+      "chainId": 84532,
+      "action": "operator delivers nonce 4 through the endpoint as an external executor, 16:32:07 UTC",
+      "tx": "0x639f88672cbdf6401332070097dee74b5163eaaa519ba89fa3b7b195b44ee4b9"
+    },
+    {
+      "chainId": 84532,
+      "action": "registry setAppPaused(false), 16:32:59 UTC",
+      "tx": "0x1cf361a3c4fdeba728c3eeba8f768f9f6ed016b917b7a0e51b4322600211c9fb"
+    }
+  ],
+  "originalFailure": {
+    "chainId": 84532,
+    "evidence": "LzReceiveAlert from LayerZero executor while the receiver was paused: nonce 4 at 16:29:10 UTC (this tx), nonce 5 at 16:29:30 UTC (0xd646b1fe11adeda3f55bd2f5c59d725e52399a8a3621a241616c4d3daf9a5ff4)",
+    "tx": "0xab4d226391b5ae7479e3f95173d6b92d9dfd31342f2b9668337b0eec2e38c53b"
+  },
+  "messages": [
+    {
+      "nonce": 4,
+      "messageId": "0x29a81f8571d7f104251a3f9e143ce6f739838df901874ea5fedea3b19aad7062",
+      "externalDelivery": {
+        "by": "operator wallet, directly through EndpointV2",
+        "tx": "0x639f88672cbdf6401332070097dee74b5163eaaa519ba89fa3b7b195b44ee4b9"
+      },
+      "checks": [
+        {
+          "outcome": "NOT_VERIFIED",
+          "baseTx": "0x1713bb0a396ed21787897dc013b2c137de1c67279257ca740c61955b370f21df"
+        },
+        {
+          "outcome": "WAIT",
+          "reason": "RECEIVER_PAUSED",
+          "baseTx": "0x8214293225229ce1b5bd556f45812e3dd9168b6ff2b0dc7c7433df007b87fd70"
+        },
+        {
+          "outcome": "NO_PENDING",
+          "reason": "NO_PENDING",
+          "baseTx": "0x5abbcddd3a61f80dc14132ec96f12e2e72d5a926188887aa19da98e988cb5b9a"
+        }
+      ],
+      "note": "Reprise had seen the message verified, so an empty commitment afterwards stopped it at once, without an endpoint call. A later attempt to deliver nonce 4 again was refused by the endpoint with LZ_PayloadHashNotFound."
+    },
+    {
+      "nonce": 5,
+      "messageId": "0x9dd1952e85893422baff18f6f68a444549d46b35c94de0c80bdfc28f6eeb5931",
+      "externalDelivery": {
+        "by": "LayerZero's executor (relayer 0xF5E8A439C599205C1aB06b535DE46681Aed1007a), 16:32:36 UTC",
+        "tx": "0xfb8f008408e4bb50836e241b7ebf25030763b49f2e5f0c65c0e226971df434cf"
+      },
+      "checks": [
+        {
+          "outcome": "NOT_VERIFIED",
+          "baseTx": "0x52eb4dc58f5cd423648577a17f21677025209c9884a3c9ed2d87c5f3bcca0f86"
+        },
+        {
+          "outcome": "NOT_VERIFIED",
+          "baseTx": "0x071de18d8977b74bd99eb924405a3a9295b5a1c973521d7eb2ecd9969154b896"
+        },
+        {
+          "outcome": "NOT_VERIFIED",
+          "baseTx": "0x7248bede1ef2079e32a396bdcf216c8ac40dc6594c84e551f9a25001e6c1a987"
+        },
+        {
+          "outcome": "NOT_VERIFIED",
+          "baseTx": "0x758d93ba1504f1f035792bce47166473656157f556f2bf3c2e2cb8aaf3b86d71"
+        },
+        {
+          "outcome": "NOT_VERIFIED",
+          "baseTx": "0x96aecd6969cd0a8d2a3802483197f0ba90bf3292ec471cd1444974979c25be60"
+        },
+        {
+          "outcome": "NOT_VERIFIED",
+          "baseTx": "0x0c235b8f6271532dc664384b3e105db7e2488a164b70d3c93cb20d19096e2e34"
+        },
+        {
+          "outcome": "NOT_VERIFIED",
+          "baseTx": "0x1c2862cd6b075d75303fd707805319299cfb19894ba90e5660979745b7876139"
+        },
+        {
+          "outcome": "NOT_VERIFIED",
+          "baseTx": "0xa4dac94bb3e0a2d5ad624d2bfbae5c4f7e4648a6f5f26e8a645326736cd6f59b"
+        },
+        {
+          "outcome": "NEEDS_REVIEW",
+          "reason": "CHECK_CAP",
+          "lasnaTx": "0xce1681d1980413b85c80fe61b6e1feeeb0cfc6c34cbb348eaa08c04080dafba1"
+        }
+      ],
+      "note": "Reprise never saw nonce 5 verified before LayerZero's executor delivered it, so an empty commitment cannot be told apart from not-yet-verified. It rechecked 8 times (its policy budget), never called the endpoint, and the reactive contract then stopped it as NEEDS_REVIEW (CHECK_CAP). The read model independently proves the external delivery: the endpoint delivery and the app receipt share a transaction with no Reprise execution."
+    }
+  ],
+  "results": {
+    "deliveredOnce": "beneficiary balance rose by exactly 25 rDEMO per message; no second payout",
+    "newSourceSends": 0,
+    "repriseEndpointCalls": 0
+  }
+}
