@@ -11,6 +11,7 @@ optimizer_runs = 200
 bytecode_hash = "none"
 # pnpm links node_modules into the workspace store, which sits outside this package.
 allow_paths = ["../../node_modules"]
+fs_permissions = [{ access = "read-write", path = "../../deployments" }]
 remappings = [
   "forge-std/=lib/forge-std/src/",
   "reactive-lib/=lib/reactive-lib-omni/src/",
