@@ -53,6 +53,7 @@ export function SiteHeader() {
     { href: "/app", label: copy.nav.overview },
     { href: "/app/messages", label: copy.nav.messages },
     { href: "/app/evidence", label: copy.nav.evidence },
+    { href: "/app/diagnostics", label: copy.nav.diagnostics },
     { href: "/guide", label: copy.nav.guide },
   ];
   return (

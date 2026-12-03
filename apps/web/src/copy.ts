@@ -11,6 +11,7 @@ export const copy = {
     overview: "Overview",
     messages: "Messages",
     evidence: "Evidence",
+    diagnostics: "Diagnostics",
     guide: "Guide",
     status: "Status",
     security: "Security",
