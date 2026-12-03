@@ -1,0 +1,103 @@
+{
+  "scenario": "condition recovery: receiver paused, then resumed",
+  "date": "2026-12-03",
+  "controlledConditions": "The operator paused the demo receiver before sending, so LayerZero's own delivery attempt failed for a real, known reason. Two messages were sent (outbound nonces 1 and 2). No Reprise server was involved at any step; the only operator actions were pause, send and resume.",
+  "deployment": "deployments/testnet/manifest.json",
+  "chains": {
+    "source": 11155111,
+    "destination": 84532,
+    "reactive": 5318007
+  },
+  "operatorActions": [
+    {
+      "chainId": 84532,
+      "action": "receiver pause()",
+      "tx": "0xa69498c98180bcc41c6b36bf5d652b57fd441910ba59cccdcbb98ee84d93476e"
+    },
+    {
+      "chainId": 11155111,
+      "action": "demo send (200,000 execution gas); enrollment emitted in the same tx",
+      "tx": "0x0d9f603795c80b7c29561d251fe843b6964ced80386da2915186cc845cb58790"
+    },
+    {
+      "chainId": 84532,
+      "action": "receiver resume(), emits RecoveryReady",
+      "tx": "0x0ff0ec2dff947ad9448e77a0246651b65742ed702f2f4caae1f32cedefacc84a",
+      "block": "0x3fdb09f",
+      "blockTimestamp": 1796313363
+    }
+  ],
+  "originalFailure": {
+    "chainId": 84532,
+    "evidence": "LzReceiveAlert emitted by LayerZero's executor 0x8a3d588d9f6ac041476b094f97ff94ec30169d3d after its delivery reverted on the paused receiver",
+    "tx": "0xd1e8355ce5d82a2c0c4550ae203fc6417d4da840e930f3773dc72f6fedadf258"
+  },
+  "messages": [
+    {
+      "nonce": 2,
+      "messageId": "0x296631846abd37b90aa0430034130967689f9cd49f4c757d777538022f511a4b",
+      "guid": "0xf2e24e53f9778c4629c41837f23ae4b39be99e25bf130ec55d246f9344bebc96",
+      "commitment": "0x6e03d2c625f4ac3dbd1241efacf914a2d180962fe732985c4d5abf0a3c941cfd",
+      "checks": [
+        {
+          "outcome": "NOT_VERIFIED",
+          "baseTx": "0x9597cb7651223bda774a47bd49c4621a2106bc0a2ff097b7c48056c9b2251598"
+        },
+        {
+          "outcome": "WAIT",
+          "reason": "RECEIVER_PAUSED",
+          "baseTx": "0x963c0f381fa9bcc33322d163faf761876d8e3877b9e3f76b71c487ab66c4d884"
+        },
+        {
+          "outcome": "EXECUTED",
+          "reason": "DELIVERY_PROVEN",
+          "executionGas": 250000,
+          "baseTx": "0xfab714d020047e241b4de3d9b4371c73ff449e46c5c21892a9b7e59e2e5ee4b2",
+          "blockTimestamp": 1796313364
+        }
+      ],
+      "reactionTriggeredByResume": "0x5f725ed0b150737d041c08f53976f6b6057fc9575903d77624e85cb42abce6b6",
+      "appReceipt": "DemoDelivered in 0xfab714d0…, 25 rDEMO"
+    },
+    {
+      "nonce": 1,
+      "messageId": "",
+      "guid": "0x9ce7948a3f02b08b351b56e011b72f23a065359fce6c836a33bb871567fbff4d",
+      "commitment": "0xa5b1ed2ec958390ea2ea9039db327a43be3644e0b766b8f99b2fbc3dde7d9a35",
+      "checks": [
+        {
+          "outcome": "NOT_VERIFIED",
+          "baseTx": "0xd7c90434e2179b76c6a014f6d1cfe810e5b26abc583313d7a2a3779282ebd8e3"
+        },
+        {
+          "outcome": "WAIT",
+          "reason": "RECEIVER_PAUSED",
+          "baseTx": "0x466c05edc0fe16e48294877954d0a244f277a018096ec276030742612cfcd2af"
+        },
+        {
+          "outcome": "WAIT",
+          "reason": "RECEIVER_PAUSED",
+          "baseTx": "0x51eff83f16d67e2f30a717db2471c055f654b699f0160f54d238af6ecb8c9f94"
+        },
+        {
+          "outcome": "EXECUTED",
+          "reason": "DELIVERY_PROVEN",
+          "executionGas": 250000,
+          "baseTx": "0xfb9c61e496144e750815a92543a19325dcd6c696eacfe586cd831087a065d77d",
+          "blockTimestamp": 1796313365
+        }
+      ],
+      "appReceipt": "DemoDelivered in 0xfb9c61e4…, 25 rDEMO"
+    }
+  ],
+  "results": {
+    "deliveredOnce": "beneficiary balance rose by exactly 50 rDEMO (2 x 25); both endpoint commitments cleared",
+    "newSourceSends": 0,
+    "endpointCallsWhilePaused": 0,
+    "resumeToDeliverySeconds": "resume in Base block timestamp 1796313363, deliveries at 1796313364 and 1796313365 (1-second timestamp resolution)",
+    "cost": {
+      "executorReservesWei": "14993523600000 for 8 callbacks",
+      "reactiveReservesNote": "2.0 to 1.547 lREACT from deployment to end of run, dominated by Cron100 ticks"
+    }
+  }
+}
