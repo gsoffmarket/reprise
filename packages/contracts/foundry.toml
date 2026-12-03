@@ -35,3 +35,9 @@ line_length = 110
 sepolia = "https://ethereum-sepolia-rpc.publicnode.com"
 base_sepolia = "https://sepolia.base.org"
 lasna = "https://lasna-rpc.rnk.dev/"
+
+[lint]
+# require-revert-in-loop: validation loops revert on the first broken rule so the error names it.
+# block-timestamp: every deadline, grace and cooldown is in seconds by design; block counts differ per chain.
+# reentrancy-events: outcome events must follow the endpoint call they report; entry points are nonReentrant.
+exclude_lints = ["require-revert-in-loop", "block-timestamp", "reentrancy-events"]
