@@ -1,0 +1,231 @@
+// Turns the stored events of one message into what the workspace shows: its state on each axis, the
+// cause → decision → action line, and a timeline ordered by cause rather than by clock.
+//
+// Why not by clock: each chain stamps its own blocks, and Lasna's clock runs a second or two ahead of
+// Base Sepolia's, so a Lasna observation can carry an earlier timestamp than the Base event it reacts
+// to. Events are sorted by time and then each observation is moved after the event it observed.
+import { outcomeAt, reasonAt, recoveryStatusAt } from "@reprise/shared";
+import { formatUnits } from "viem";
+import { short } from "./chains.ts";
+
+/** StoredEvent is one chain_logs row as the web app reads it. */
+export type StoredEvent = {
+  chainId: string;
+  blockTime: Date;
+  txHash: string;
+  logIndex: number;
+  eventName: string;
+  args: Record<string, unknown>;
+};
+
+/** Tone drives colour and icon; every tone also has a text label. */
+export type Tone = "neutral" | "info" | "wait" | "ok" | "fail";
+
+/** TimelineEntry is one line of a message's history. */
+export type TimelineEntry = StoredEvent & { title: string; detail: string | null; tone: Tone };
+
+/** Delivery is positive evidence that the receiver ran the original message, and who caused it. */
+export type Delivery = { actor: "reprise" | "external"; txHash: string; blockTime: Date } | null;
+
+/** MessageView is everything the message page renders. */
+export type MessageView = {
+  timeline: TimelineEntry[];
+  protocolState: "SOURCE_SENT" | "VERIFIED_PENDING" | "FAILURE_REPORTED" | "DELIVERED";
+  schedulerState: string | null;
+  schedulerReason: string | null;
+  delivery: Delivery;
+  checks: number;
+  attempts: number;
+  cause: string;
+  decision: string;
+  action: string;
+};
+
+const humanReason: Record<string, string> = {
+  GRACE: "inside the grace period",
+  RECEIVER_PAUSED: "receiver paused",
+  READINESS_FALSE: "receiver not ready",
+  READINESS_UNKNOWN: "receiver readiness unknown",
+  NOT_VERIFIED: "not yet verified on Base Sepolia",
+  NONCE_GAP: "an earlier message is still unverified",
+  COOLDOWN: "cooling down after the last attempt",
+  RATE_CAP: "hourly check limit reached",
+  APP_PAUSED: "recovery paused for this application",
+  CALLBACK_TIMEOUT: "no callback result arrived in time",
+  GAS_RETRY_ALLOWED: "policy allows a retry with more gas",
+  DELIVERY_PROVEN: "delivery proven",
+  POLICY_VERSION: "policy changed",
+  GENERATION: "superseded by an operator recheck",
+};
+
+const humanStatus: Record<string, string> = {
+  WAIT_GRACE: "waiting for the grace period",
+  WAIT_CONDITION: "waiting for the receiver",
+  WAIT_VERIFICATION: "waiting for verification",
+  WAIT_COOLDOWN: "waiting out the cooldown",
+  REQUESTED: "checking on Base Sepolia",
+  STOPPED_DELIVERED: "stopped after delivery",
+  STOPPED_NO_PENDING: "stopped: no pending commitment",
+  EXPIRED: "stopped: recovery window ended",
+  CANCELLED: "stopped: cancelled by the operator",
+  NEEDS_REVIEW: "stopped: needs operator review",
+  SUSPENDED_POLICY: "suspended by a policy change",
+};
+
+function statusText(status: string): string {
+  return humanStatus[status] ?? status.toLowerCase().replaceAll("_", " ");
+}
+
+function reasonText(reason: string): string {
+  return humanReason[reason] ?? reason.toLowerCase().replaceAll("_", " ");
+}
+
+function num(value: unknown): number {
+  return Number(value);
+}
+
+function describe(event: StoredEvent): Omit<TimelineEntry, keyof StoredEvent> {
+  const a = event.args;
+  switch (event.eventName) {
+    case "PacketEnrolled":
+      return {
+        title: "Message sent and enrolled",
+        detail: `Nonce ${a.nonce}, original execution gas ${Number(a.originalExecutionGas).toLocaleString("en")}`,
+        tone: "neutral",
+      };
+    case "Enrolled":
+      return { title: "Reactive contract enrolled the message", detail: null, tone: "info" };
+    case "PacketVerified":
+      return { title: "Verified on Base Sepolia", detail: "Payload hash committed at the endpoint", tone: "neutral" };
+    case "LzReceiveAlert":
+      return {
+        title: "Execution failure reported",
+        detail: `By ${short(String(a.executor))}. The alert alone does not prove a failed execution.`,
+        tone: "fail",
+      };
+    case "AlertObserved":
+      return { title: a.matched ? "Reactive contract matched the alert" : "Alert ignored: not enrolled", detail: null, tone: "info" };
+    case "RecoveryDecision": {
+      const status = recoveryStatusAt(num(a.status));
+      return { title: `Scheduler ${statusText(status)}`, detail: reasonText(reasonAt(num(a.reason))), tone: "info" };
+    }
+    case "CallbackRequested":
+      return {
+        title: `Reactive requested check #${a.sequence}`,
+        detail: `Callback gas limit ${Number(a.gasLimit).toLocaleString("en")}, policy v${a.policyVersion}`,
+        tone: "info",
+      };
+    case "MessageRegistered":
+      return { title: "Executor recorded the canonical packet", detail: null, tone: "neutral" };
+    case "AttemptResult": {
+      const outcome = outcomeAt(num(a.outcome));
+      const reason = reasonAt(num(a.reason));
+      if (outcome === "EXECUTED") return { title: "Original message executed", detail: "Endpoint commitment cleared", tone: "ok" };
+      if (outcome === "WAIT") return { title: "Waiting, no endpoint call", detail: reasonText(reason), tone: "wait" };
+      if (outcome === "NOT_VERIFIED") return { title: "Not yet verified", detail: "Checked again after cooldown", tone: "wait" };
+      if (outcome === "RETRY_REVERTED") return { title: "Retry reverted", detail: reasonText(reason), tone: "fail" };
+      return { title: `Check result: ${outcome.toLowerCase().replaceAll("_", " ")}`, detail: reasonText(reason), tone: "fail" };
+    }
+    case "ExecutionAttempt":
+      return {
+        title: a.success ? "Endpoint lzReceive succeeded" : "Endpoint lzReceive reverted",
+        detail: `${Number(a.executionGas).toLocaleString("en")} execution gas`,
+        tone: a.success ? "ok" : "fail",
+      };
+    case "ResultObserved":
+      return { title: "Reactive contract consumed the result", detail: null, tone: "info" };
+    case "PacketDelivered":
+      return { title: "Endpoint delivered the packet", detail: null, tone: "ok" };
+    case "DemoDelivered":
+      return {
+        title: `Application paid ${formatUnits(BigInt(String(a.amount)), 18)} rDEMO`,
+        detail: `To ${short(String(a.beneficiary))}`,
+        tone: "ok",
+      };
+    case "ReceiverPausedChanged":
+      return { title: a.paused ? "Operator paused the receiver" : "Operator resumed the receiver", detail: null, tone: "neutral" };
+    case "RecoveryReady":
+      return { title: "Receiver signalled it is ready", detail: `Readiness epoch ${a.readinessEpoch}`, tone: "neutral" };
+    default:
+      return { title: event.eventName, detail: null, tone: "neutral" };
+  }
+}
+
+// An observation on Lasna must follow the Base or Sepolia event it reports.
+function observes(observation: StoredEvent, event: StoredEvent): boolean {
+  if (observation.eventName === "ResultObserved") {
+    return event.eventName === "AttemptResult" && event.args.requestId === observation.args.requestId;
+  }
+  if (observation.eventName === "AlertObserved") return event.eventName === "LzReceiveAlert";
+  if (observation.eventName === "Enrolled") return event.eventName === "PacketEnrolled";
+  return false;
+}
+
+function causalOrder(events: StoredEvent[]): StoredEvent[] {
+  const ordered = [...events].sort(
+    (x, y) => x.blockTime.getTime() - y.blockTime.getTime() || x.chainId.localeCompare(y.chainId) || x.logIndex - y.logIndex,
+  );
+  for (let i = 0; i < ordered.length; i++) {
+    const observation = ordered[i] as StoredEvent;
+    const source = ordered.findIndex((event, j) => j > i && observes(observation, event));
+    if (source === -1) continue;
+    ordered.splice(i, 1);
+    ordered.splice(source, 0, observation);
+    i--;
+  }
+  return ordered;
+}
+
+/** view derives a message's state from its stored events. */
+export function view(events: StoredEvent[]): MessageView {
+  const timeline = causalOrder(events).map((event) => ({ ...event, ...describe(event) }));
+  const has = (name: string) => events.some((event) => event.eventName === name);
+
+  const appReceipt = events.find((event) => event.eventName === "DemoDelivered");
+  let delivery: Delivery = null;
+  if (appReceipt !== undefined && events.some((e) => e.eventName === "PacketDelivered" && e.txHash === appReceipt.txHash)) {
+    const byReprise = events.some((e) => e.eventName === "ExecutionAttempt" && e.args.success === true && e.txHash === appReceipt.txHash);
+    delivery = { actor: byReprise ? "reprise" : "external", txHash: appReceipt.txHash, blockTime: appReceipt.blockTime };
+  }
+
+  const protocolState = delivery !== null ? "DELIVERED" : has("LzReceiveAlert") ? "FAILURE_REPORTED" : has("PacketVerified") ? "VERIFIED_PENDING" : "SOURCE_SENT";
+  const decisions = timeline.filter((entry) => entry.eventName === "RecoveryDecision");
+  const lastDecision = decisions.at(-1);
+  const results = timeline.filter((entry) => entry.eventName === "AttemptResult");
+  const lastResult = results.at(-1);
+  const firstWait = results.find((entry) => outcomeAt(num(entry.args.outcome)) === "WAIT" || outcomeAt(num(entry.args.outcome)) === "RETRY_REVERTED");
+
+  const cause = has("LzReceiveAlert")
+    ? `LayerZero's delivery attempt failed${firstWait !== undefined ? `: ${firstWait.detail}` : ""}.`
+    : protocolState === "VERIFIED_PENDING"
+      ? "Verified on Base Sepolia and not yet delivered."
+      : "Waiting for destination verification.";
+  const waitedForReceiver = results.some((entry) => entry.title === "Waiting, no endpoint call" && entry.detail === "receiver paused");
+  const decision =
+    lastDecision === undefined
+      ? "Not yet scheduled."
+      : waitedForReceiver && delivery !== null && has("RecoveryReady")
+        ? "Waited while the receiver was paused, without calling the endpoint, then retried when the receiver signalled it was ready."
+        : `${lastDecision.title} (${lastDecision.detail}).`;
+  const action =
+    delivery?.actor === "reprise"
+      ? "Reprise re-executed the original packet. No new source transfer was initiated."
+      : delivery?.actor === "external"
+        ? "Another executor delivered the original message. Reprise will not retry it."
+        : lastResult === undefined
+          ? "No destination check yet."
+          : `Last check: ${lastResult.title.toLowerCase()}${lastResult.detail ? ` (${lastResult.detail})` : ""}.`;
+
+  return {
+    timeline,
+    protocolState,
+    schedulerState: lastDecision === undefined ? null : recoveryStatusAt(num(lastDecision.args.status)),
+    schedulerReason: lastDecision === undefined ? null : reasonAt(num(lastDecision.args.reason)),
+    delivery,
+    checks: Math.max(0, ...results.map((entry) => num(entry.args.checks))),
+    attempts: Math.max(0, ...results.map((entry) => num(entry.args.attempts))),
+    cause,
+    decision,
+    action,
+  };
+}

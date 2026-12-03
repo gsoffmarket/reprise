@@ -1,0 +1,83 @@
+// Every user-facing string, in one place (WCAG and localisation baseline). Wording follows PRD §3 and
+// §5.1: "delivered" only with positive evidence, never "funds rescued".
+export const copy = {
+  site: {
+    title: "Reprise · LayerZero message recovery",
+    description: "Automatically retry failed LayerZero messages when your application is ready to receive them.",
+    testnetBanner: "Testnet · Ethereum Sepolia, Base Sepolia and Reactive Lasna · no real funds",
+    name: "reprise",
+  },
+  nav: {
+    overview: "Overview",
+    messages: "Messages",
+    evidence: "Evidence",
+    guide: "Guide",
+    status: "Status",
+    security: "Security",
+    repository: "Repository",
+  },
+  landing: {
+    descriptor: "LayerZero message recovery",
+    headline: "Recover failed LayerZero messages automatically.",
+    subhead:
+      "Set a recovery policy for your application. Reprise watches verified messages, waits for the right condition and uses Reactive Omni to retry the original delivery.",
+    audience: "For omnichain application operators.",
+    primary: "Open recovery workspace",
+    secondary: "Watch a live recovery",
+    tertiary: "Read integration guide",
+    evidenceLine: "Inspect the original message, Reactive reaction and destination receipt.",
+    stepsTitle: "How a recovery runs",
+    steps: [
+      {
+        title: "Enroll at send",
+        body: "Your source app emits the exact packet it sent, in the same transaction. A public alert can never add or change a message.",
+      },
+      {
+        title: "Wait for the right condition",
+        body: "A Reactive contract on Lasna schedules checks. Base Sepolia re-validates policy, the endpoint's pending commitment and your receiver's readiness before anything runs.",
+      },
+      {
+        title: "Retry the original",
+        body: "When the receiver can accept it, Reprise calls the endpoint with the original packet and bounded gas. No new source transfer, no new GUID.",
+      },
+    ],
+    liveTitle: "Measured on testnet",
+    footer: ["Open-source", "Testnet deployment", "Security and limitations", "Repository", "Docs"],
+  },
+  overview: {
+    title: "Overview",
+    empty: "No messages enrolled yet. Send a message through a compatible application to start.",
+    counts: { enrolled: "Enrolled", waiting: "Waiting", delivered: "Delivered by Reprise", external: "Delivered externally" },
+    recent: "Recent messages",
+    contracts: "Deployment",
+    reserves: "Recovery funds",
+  },
+  messages: {
+    title: "Messages",
+    empty: "No messages match these filters.",
+    columns: { message: "Message", nonce: "Nonce", sent: "Sent (UTC)", state: "State", delivered: "Delivered" },
+  },
+  message: {
+    causeLabel: "Cause",
+    decisionLabel: "Decision",
+    actionLabel: "Action",
+    timeline: "Timeline",
+    timelineNote:
+      "Times are each chain's own block time. Lasna's clock runs a second or two ahead of Base Sepolia, so events are ordered by cause, not by timestamp.",
+    receipt: "Download recovery receipt (JSON)",
+    notFound: "No enrolled message has this id.",
+    delivered: "Original message delivered. No new source transfer was initiated by Reprise.",
+    deliveredExternally: "Another executor delivered the original message. Reprise will not retry it.",
+  },
+  states: {
+    SOURCE_SENT: "Source sent",
+    VERIFIED_PENDING: "Verified, pending",
+    FAILURE_REPORTED: "Failure reported",
+    DELIVERED: "Delivered",
+  },
+  evidence: {
+    title: "Evidence",
+    intro: "Recorded testnet recovery · actual transactions. Every hash links to the chain's own explorer.",
+  },
+  freshness: { stale: "Chain data may be out of date. Last indexed" },
+} as const;
