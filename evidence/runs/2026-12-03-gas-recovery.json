@@ -1,0 +1,33 @@
+{
+  "scenario": "gas recovery: original execution given too little gas",
+  "date": "2026-12-03",
+  "controlledConditions": "The operator sent the message with 40,000 execution gas, below what the receiver's payout needs, so LayerZero's own delivery attempt failed for a real reason. The receiver was not paused. Cron100 was switched on as a safety net beforehand. No Reprise server was involved.",
+  "deployment": "deployments/testnet/manifest.json",
+  "chains": { "source": 11155111, "destination": 84532, "reactive": 5318007 },
+  "operatorActions": [
+    { "chainId": 5318007, "action": "reactive setCron(true)", "tx": "0x6f3302e47af8642be90175964da8ed615eeeb4334d75554a0100190c45e2c066" },
+    { "chainId": 11155111, "action": "demo send (40,000 execution gas); enrollment emitted in the same tx", "tx": "0x2b3386e9d9f743f51327ad8be679c928f54b028c86231f68fc7913eee66bcb00" }
+  ],
+  "originalFailure": {
+    "chainId": 84532,
+    "evidence": "LzReceiveAlert after LayerZero's executor (relayer 0xF5E8A439C599205C1aB06b535DE46681Aed1007a via 0x8A3D588D9f6AC041476b094f97FF94ec30169d3D) attempted delivery. The revert reason is empty, which is consistent with running out of gas but is not proof of it. The alert's own gas field reads 59,634, not the 40,000 the app enrolled; Reprise uses only the enrolled value.",
+    "tx": "0x751efd30923cb050aae47f5e242b97d3aa2eb591be8bc24b2b992cf091c53000"
+  },
+  "messages": [
+    {
+      "nonce": 3,
+      "messageId": "0xe6154884bca395019c6687e7372caf9c6c491b42f59fee807f5f7606d1dc8e93",
+      "originalExecutionGas": 40000,
+      "checks": [
+        { "outcome": "EXECUTED", "reason": "DELIVERY_PROVEN", "executionGas": 150000, "baseTx": "0x051c5e9dbf00887936884b701e25043cc362512287bb6f63591c3faacd28c79e" }
+      ],
+      "appReceipt": "DemoDelivered in 0x051c5e9d…, 25 rDEMO"
+    }
+  ],
+  "results": {
+    "deliveredOnce": "beneficiary balance rose by exactly 25 rDEMO; endpoint commitment cleared",
+    "newSourceSends": 0,
+    "gasChoice": "first policy gas step above the enrolled 40,000: 150,000",
+    "failureToRecoveryBlocks": "alert in Base block 0x3fdd121, Reprise execution in 0x3fdd125 (4 blocks, about 0.8 s at 200 ms blocks)"
+  }
+}
