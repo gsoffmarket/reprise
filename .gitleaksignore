@@ -1,0 +1,2 @@
+# Public contract address on Base Sepolia, matched by the generic-api-key rule.
+deployments/testnet/manifest.json:generic-api-key:3

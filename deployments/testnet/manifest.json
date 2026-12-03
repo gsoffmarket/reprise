@@ -1,10 +1,10 @@
 {
-  "operator": "",
-  "demoToken": "",
-  "demoReceiver": "",
-  "registry": "",
-  "demoSender": "",
-  "reactive": "",
-  "executor": "",
-  "laneId": ""
+  "operator": "0xcf8d2e0E400A41C51A77F0817bf117271FD4A08F",
+  "demoToken": "0x9036ee317EA927EE1115cCf7aD8AF96231e00C99",
+  "demoReceiver": "0x0ceDade885040904cDCe19412b452228a0FAeb2E",
+  "registry": "0xcF6e300e100946b3d577ba5Bd86A7d82D7c9b499",
+  "demoSender": "0x82fDaA51646dF5ca971CF7F7fDBeEc7021feBA6E",
+  "reactive": "0x9036ee317EA927EE1115cCf7aD8AF96231e00C99",
+  "executor": "0x879262D6aDcbe09Fa618b392f21bAdd7057C1FFC",
+  "laneId": "0xac37f93be80e80e8e31d239b669592a489fe2d3b09bb2508a8e121ee7a791d32"
 }
