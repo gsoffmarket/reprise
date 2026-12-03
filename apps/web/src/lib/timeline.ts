@@ -3,7 +3,8 @@
 //
 // Why not by clock: each chain stamps its own blocks, and Lasna's clock runs a second or two ahead of
 // Base Sepolia's, so a Lasna observation can carry an earlier timestamp than the Base event it reacts
-// to. Events are sorted by time and then each observation is moved after the event it observed.
+// to. causalOrder merges the chains' own block orders, correcting that skew and never placing an event
+// before the one that caused it.
 import { outcomeAt, reasonAt, recoveryStatusAt } from "@reprise/shared";
 import { formatUnits } from "viem";
 import { short } from "./chains.ts";
@@ -11,6 +12,7 @@ import { short } from "./chains.ts";
 /** StoredEvent is one chain_logs row as the web app reads it. */
 export type StoredEvent = {
   chainId: string;
+  blockNumber: number;
   blockTime: Date;
   txHash: string;
   logIndex: number;
@@ -158,27 +160,64 @@ export function describe(event: StoredEvent): Omit<TimelineEntry, keyof StoredEv
   }
 }
 
-// An observation on Lasna must follow the Base or Sepolia event it reports.
-function observes(observation: StoredEvent, event: StoredEvent): boolean {
-  if (observation.eventName === "ResultObserved") {
-    return event.eventName === "AttemptResult" && event.args.requestId === observation.args.requestId;
+const LASNA = "5318007";
+
+/** causeOf finds the event on another chain that must have happened before this one. */
+function causeOf(event: StoredEvent, events: StoredEvent[]): StoredEvent | undefined {
+  const request = event.args.requestId;
+  switch (event.eventName) {
+    case "Enrolled":
+      return events.find((other) => other.eventName === "PacketEnrolled");
+    case "AlertObserved":
+      return events.find((other) => other.eventName === "LzReceiveAlert");
+    case "AttemptResult":
+      return events.find((other) => other.eventName === "CallbackRequested" && other.args.requestId === request);
+    case "ResultObserved":
+      return events.find((other) => other.eventName === "AttemptResult" && other.args.requestId === request);
+    default:
+      return undefined;
   }
-  if (observation.eventName === "AlertObserved") return event.eventName === "LzReceiveAlert";
-  if (observation.eventName === "Enrolled") return event.eventName === "PacketEnrolled";
-  return false;
 }
 
+// Merges the chains' own block orders into one sequence. A transaction waits until every cause of every
+// event in it has been placed; among transactions that are ready, the earliest corrected time goes first.
 function causalOrder(events: StoredEvent[]): StoredEvent[] {
-  const ordered = [...events].sort(
-    (x, y) => x.blockTime.getTime() - y.blockTime.getTime() || x.chainId.localeCompare(y.chainId) || x.logIndex - y.logIndex,
-  );
-  for (let i = 0; i < ordered.length; i++) {
-    const observation = ordered[i] as StoredEvent;
-    const source = ordered.findIndex((event, j) => j > i && observes(observation, event));
-    if (source === -1) continue;
-    ordered.splice(i, 1);
-    ordered.splice(source, 0, observation);
-    i--;
+  const skews = events.map((event) => {
+    const cause = event.chainId === LASNA ? causeOf(event, events) : undefined;
+    return cause === undefined ? 0 : cause.blockTime.getTime() - event.blockTime.getTime();
+  });
+  const lasnaSkewMs = Math.max(0, ...skews);
+  const time = (event: StoredEvent) => event.blockTime.getTime() + (event.chainId === LASNA ? lasnaSkewMs : 0);
+
+  const chains = new Map<string, StoredEvent[][]>();
+  for (const event of [...events].sort((x, y) => x.blockNumber - y.blockNumber || x.logIndex - y.logIndex)) {
+    const transactions = chains.get(event.chainId) ?? [];
+    const current = transactions.at(-1);
+    if (current?.[0]?.txHash === event.txHash) current.push(event);
+    else transactions.push([event]);
+    chains.set(event.chainId, transactions);
+  }
+
+  const placed = new Set<StoredEvent>();
+  const ordered: StoredEvent[] = [];
+  while (ordered.length < events.length) {
+    const heads = [...chains.values()].flatMap((transactions) => (transactions[0] === undefined ? [] : [transactions[0]]));
+    const ready = heads.filter((transaction) =>
+      transaction.every((event) => {
+        const cause = causeOf(event, events);
+        return cause === undefined || placed.has(cause);
+      }),
+    );
+    // On a tie Lasna goes last: it reacts to the other chains, not the reverse.
+    const [next] = (ready.length > 0 ? ready : heads).sort(
+      ([x], [y]) => time(x as StoredEvent) - time(y as StoredEvent) || Number(x?.chainId === LASNA) - Number(y?.chainId === LASNA),
+    );
+    if (next === undefined) break;
+    chains.get((next[0] as StoredEvent).chainId)?.shift();
+    for (const event of next) {
+      placed.add(event);
+      ordered.push(event);
+    }
   }
   return ordered;
 }
