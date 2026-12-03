@@ -63,6 +63,7 @@ flowchart LR
 | Bounded authority | Per-message check and attempt budgets, hourly caps, recovery window, versioned policy, app pause and per-message cancel |
 | Forged-input resistance | Callbacks authenticated by proxy and sender; alerts are hints only; packet identity and commitment recomputed on Base |
 | Evidence | Causal cross-chain timeline per message, SHA-256 hashed JSON receipt, live funding and indexer health |
+| Diagnostics | Read-only checks from Reactive's official MCP server: contract health and reaction traces |
 
 ## Verified results
 
@@ -133,7 +134,7 @@ Open http://localhost:3100. The indexer backfills the recorded runs from the dep
 | Environment | How |
 |---|---|
 | Laptop | Quick start above |
-| Server or VPS | Run PostgreSQL in Docker and `pnpm -C apps/indexer start` under a process supervisor |
+| Server or VPS | `deploy/up.sh <user@host>`: PostgreSQL with TLS, a read-only role for the web app, and the indexer, under Docker Compose |
 | Vercel | Deploy `apps/web` with `DATABASE_URL` pointing at the read model |
 | Docker | `docker-compose.yml` provides PostgreSQL |
 
@@ -156,7 +157,8 @@ packages/contracts/   Solidity: source enrollment, registry, executor, reactive 
 packages/shared/      Generated ABIs, outcome and status codes, identity functions
 packages/db/          SQL migrations for the read model
 apps/indexer/         Read-only indexer for Sepolia, Base Sepolia and Lasna
-apps/web/             Next.js workspace, receipts and health API
+apps/web/             Next.js workspace, receipts, health API and MCP diagnostics
+deploy/               Production compose and remote setup for the read model
 deployments/testnet/  Live addresses and deployment transactions
 evidence/runs/        Recorded live runs with every transaction hash
 scripts/              Deploy, demo and ABI export scripts
