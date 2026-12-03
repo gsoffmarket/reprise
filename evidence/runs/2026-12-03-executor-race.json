@@ -74,7 +74,7 @@
           "baseTx": "0x5abbcddd3a61f80dc14132ec96f12e2e72d5a926188887aa19da98e988cb5b9a"
         }
       ],
-      "note": "Reprise had seen the message verified, so an empty commitment afterwards stopped it at once, without an endpoint call. A later attempt to deliver nonce 4 again was refused by the endpoint with LZ_PayloadHashNotFound."
+      "note": "Reprise had seen the message verified, so an empty commitment afterwards stopped it at once, without attempting delivery. A later attempt to deliver nonce 4 again was refused by the endpoint with LZ_PayloadHashNotFound."
     },
     {
       "nonce": 5,

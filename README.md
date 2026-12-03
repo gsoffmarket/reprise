@@ -51,7 +51,7 @@ flowchart LR
 1. The source app sends a real message and emits `PacketEnrolled` with the exact packet in the same transaction. A public `LzReceiveAlert` can never add or change a message.
 2. The original delivery fails. The endpoint keeps the verified payload hash.
 3. `RepriseReactive` waits out the grace period, then asks Base for a check through a Reactive callback.
-4. `RecoveryExecutor` checks the registry, the endpoint's pending commitment, nonce ordering and the receiver's readiness. If anything is not ready it answers `WAIT` without touching the endpoint.
+4. `RecoveryExecutor` checks the registry, the endpoint's pending commitment, nonce ordering and the receiver's readiness. If anything is not ready it answers `WAIT` without attempting delivery.
 5. When the receiver emits `RecoveryReady`, the Reactive Network wakes the scheduler, which requests another check. The executor calls `lzReceive` with the original packet, bounded gas, zero value and empty extra data.
 6. The result event flows back to Lasna and the scheduler stops, waits or tries the next gas step.
 
@@ -73,11 +73,11 @@ Measured on testnet on 3 December 2026 with the deployment in [`deployments/test
 
 | Run | Result |
 |---|---|
-| [Condition recovery](evidence/runs/2026-12-03-condition-recovery.json) | Two messages failed on a paused receiver; Reprise answered `WAIT` with no endpoint call, then delivered both after the resume event. Resume and both deliveries within about 2 s by Base block timestamps (1 s resolution). |
+| [Condition recovery](evidence/runs/2026-12-03-condition-recovery.json) | Two messages failed on a paused receiver; Reprise answered `WAIT` with no delivery attempt, then delivered both after the resume event. Resume and both deliveries within about 2 s by Base block timestamps (1 s resolution). |
 | [Gas recovery](evidence/runs/2026-12-03-gas-recovery.json) | A message sent with 40,000 execution gas failed (empty revert); Reprise re-executed it at 150,000 gas four Base blocks after the alert. |
 | [Executor race](evidence/runs/2026-12-03-executor-race.json) | One message delivered externally after Reprise had seen it verified: `NO_PENDING`, stopped at once. One delivered by LayerZero's own executor before Reprise saw it verified: 8 bounded checks, then `NEEDS_REVIEW`. No second payout in either case. |
 | Contracts | 41 Foundry tests against the real EndpointV2 on Base Sepolia and Sepolia forks, including 8 full-loop tests; peak `react()` gas about 704k of the 900k cap. |
-| TypeScript | 14 tests, including identity and timeline checks against ids and events produced by the live deployment. |
+| TypeScript | 16 tests, including identity and timeline checks against ids and events produced by the live deployment. |
 
 Reproduce the test counts with `forge test` in `packages/contracts` and `pnpm -r test` at the root.
 
@@ -124,7 +124,7 @@ Open http://localhost:3100. The indexer backfills the recorded runs from the dep
 ## Reproduce the results
 
 1. Run the contract tests: `cd packages/contracts && forge test` (41 tests, real endpoint on forks).
-2. Run the TypeScript tests: `pnpm -r test` (14 tests).
+2. Run the TypeScript tests: `pnpm -r test` (16 tests).
 3. Deploy your own instance with a funded keystore account (Sepolia ETH, Base Sepolia ETH, Lasna lREACT):
    `REPRISE_DEPLOYER=<address> ./scripts/deploy-testnet.sh`. Addresses land in `deployments/testnet/manifest.json`.
 4. Condition recovery: `./scripts/demo.sh pause`, `./scripts/demo.sh send 200000`, wait for `WAIT`, then `./scripts/demo.sh resume`.
