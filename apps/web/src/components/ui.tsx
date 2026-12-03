@@ -5,6 +5,7 @@ import { short, txUrl } from "@/lib/chains";
 import type { Tone } from "@/lib/timeline";
 import { CopyButton } from "./copy-button";
 import { NavLinks } from "./nav-links";
+import { SignalField } from "./signal-field";
 
 const toneStyle: Record<Tone, { className: string; glyph: string }> = {
   neutral: { className: "border-line text-body", glyph: "○" },
@@ -81,62 +82,100 @@ export function Mark({ className = "size-5" }: { className?: string }) {
   );
 }
 
-/** SiteFooter repeats what the product is and its honest scope on every page. */
-export function SiteFooter() {
-  const columns = [
-    {
-      title: "Product",
-      links: [
-        { href: "/app", label: copy.nav.overview },
-        { href: "/app/messages", label: copy.nav.messages },
-        { href: "/app/evidence", label: copy.nav.evidence },
-        { href: "/app/diagnostics", label: copy.nav.diagnostics },
-      ],
-    },
-    {
-      title: "Operators",
-      links: [
-        { href: "/guide", label: copy.nav.guide },
-        { href: "/security", label: copy.nav.security },
-        { href: "/status", label: copy.nav.status },
-      ],
-    },
-    {
-      title: "Source",
-      links: [
-        { href: "https://github.com/gsoffmarket/reprise", label: copy.nav.repository },
-        { href: "https://github.com/gsoffmarket/reprise/tree/main/evidence/runs", label: "Run records" },
-        { href: "https://github.com/gsoffmarket/reprise/blob/main/deployments/testnet/manifest.json", label: "Deployment" },
-      ],
-    },
-  ];
+type FooterLink = { href: string; label: string; external?: boolean };
+
+const footerColumns: { title: string; links: FooterLink[] }[] = [
+  {
+    title: "Product",
+    links: [
+      { href: "/app", label: copy.nav.overview },
+      { href: "/app/messages", label: copy.nav.messages },
+      { href: "/app/evidence", label: copy.nav.evidence },
+      { href: "/app/diagnostics", label: copy.nav.diagnostics },
+    ],
+  },
+  {
+    title: "Operators",
+    links: [
+      { href: "/guide", label: copy.nav.guide },
+      { href: "/security", label: copy.nav.security },
+      { href: "/status", label: copy.nav.status },
+    ],
+  },
+  {
+    title: "Source",
+    links: [
+      { href: "https://github.com/gsoffmarket/reprise", label: copy.nav.repository, external: true },
+      { href: "https://github.com/gsoffmarket/reprise/tree/main/evidence/runs", label: "Run records", external: true },
+      { href: "https://github.com/gsoffmarket/reprise/blob/main/deployments/testnet/manifest.json", label: "Deployment", external: true },
+    ],
+  },
+];
+
+const networks = ["Ethereum Sepolia", "Base Sepolia", "Reactive Lasna"];
+
+/** SiteFooter repeats what the product is, where it runs and its honest scope on every page. Phones
+ * stack the brand above links two to a row; tablets put three link columns under the brand; desktops
+ * set brand and links side by side. `flush` drops the top margin under a full-bleed band. */
+export function SiteFooter({ flush = false }: { flush?: boolean }) {
   return (
-    <footer className="mt-24 border-t border-line">
-      <div className="mx-auto grid max-w-[1200px] gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-        <div>
-          <p className="flex items-center gap-2 font-bold text-ink">
-            <Mark />
+    <footer className={`${flush ? "" : "mt-24 "}border-t border-line bg-panel`}>
+      <div className="mx-auto grid max-w-[1200px] gap-x-8 gap-y-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.5fr_1fr_1fr_1fr] md:py-16">
+        <div className="lg:pr-6">
+          <Link href="/" className="inline-flex items-center gap-2 text-lg font-bold text-ink">
+            <Mark className="size-6" />
             {copy.site.name}
-          </p>
-          <p className="mt-3 max-w-[36ch] text-sm leading-relaxed text-muted">{copy.footer.blurb}</p>
+          </Link>
+          <p className="mt-4 max-w-[38ch] text-sm leading-relaxed text-muted">{copy.footer.blurb}</p>
+          <ul aria-label="Networks" className="mt-6 flex flex-wrap gap-2">
+            {networks.map((network) => (
+              <li key={network} className="inline-flex items-center gap-2 rounded-xs border border-line bg-canvas px-2.5 py-1 font-mono text-[11px] uppercase text-body">
+                <span aria-hidden="true" className="size-1.5 rounded-full bg-lime" />
+                {network}
+              </li>
+            ))}
+          </ul>
         </div>
-        {columns.map((column) => (
-          <div key={column.title}>
-            <p className="label">{column.title}</p>
-            <ul className="mt-3 space-y-2 text-sm">
-              {column.links.map((link) => (
-                <li key={link.href}>
-                  <a href={link.href} className="text-body hover:text-ink">
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:col-span-3">
+          {footerColumns.map((column) => (
+            <div key={column.title}>
+              <p className="label">{column.title}</p>
+              <ul className="mt-4 space-y-1">
+                {column.links.map((link) => (
+                  <li key={link.href}>
+                    <a
+                      href={link.href}
+                      {...(link.external ? { target: "_blank", rel: "noreferrer" } : {})}
+                      className="group inline-flex min-h-9 items-center gap-1.5 text-sm text-body transition-colors hover:text-ink"
+                    >
+                      {link.label}
+                      {link.external ? (
+                        <span aria-hidden="true" className="text-muted transition-colors group-hover:text-periwinkle">
+                          ↗
+                        </span>
+                      ) : null}
+                      {link.external ? <span className="sr-only">(opens in a new tab)</span> : null}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </nav>
       </div>
-      <div className="border-t border-line">
-        <p className="mx-auto max-w-[1200px] px-4 py-5 font-mono text-[11px] uppercase text-muted sm:px-6">{copy.footer.legal}</p>
+
+      <div className="relative overflow-hidden border-t border-line">
+        <SignalField className="pointer-events-none absolute inset-0 h-full w-full opacity-25" />
+        <div className="relative mx-auto flex max-w-[1200px] flex-col gap-3 px-4 py-6 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
+          <p className="font-mono text-[11px] uppercase leading-relaxed text-muted">{copy.footer.legal}</p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[11px] uppercase text-muted">
+            <span>{copy.footer.event}</span>
+            <a href="#main" className="text-body transition-colors hover:text-ink">
+              Back to top ↑
+            </a>
+          </div>
+        </div>
       </div>
     </footer>
   );
