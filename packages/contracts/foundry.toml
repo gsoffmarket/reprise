@@ -9,9 +9,16 @@ evm_version = "cancun"
 optimizer = true
 optimizer_runs = 200
 bytecode_hash = "none"
+# pnpm links node_modules into the workspace store, which sits outside this package.
+allow_paths = ["../../node_modules"]
 remappings = [
   "forge-std/=lib/forge-std/src/",
   "reactive-lib/=lib/reactive-lib-omni/src/",
+  "@layerzerolabs/oapp-evm/=node_modules/@layerzerolabs/oapp-evm/",
+  "@layerzerolabs/lz-evm-protocol-v2/=node_modules/@layerzerolabs/lz-evm-protocol-v2/",
+  "@layerzerolabs/lz-evm-messagelib-v2/=node_modules/@layerzerolabs/lz-evm-messagelib-v2/",
+  "@openzeppelin/contracts/=node_modules/@openzeppelin/contracts/",
+  "solidity-bytes-utils/=node_modules/solidity-bytes-utils/",
 ]
 
 [fuzz]
@@ -23,3 +30,8 @@ depth = 64
 
 [fmt]
 line_length = 110
+
+[rpc_endpoints]
+sepolia = "https://ethereum-sepolia-rpc.publicnode.com"
+base_sepolia = "https://sepolia.base.org"
+lasna = "https://lasna-rpc.rnk.dev/"
