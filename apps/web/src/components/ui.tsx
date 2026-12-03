@@ -4,6 +4,7 @@ import { copy } from "@/copy";
 import { short, txUrl } from "@/lib/chains";
 import type { Tone } from "@/lib/timeline";
 import { CopyButton } from "./copy-button";
+import { NavLinks } from "./nav-links";
 
 const toneStyle: Record<Tone, { className: string; glyph: string }> = {
   neutral: { className: "border-line text-body", glyph: "○" },
@@ -58,45 +59,84 @@ export function SiteHeader() {
   ];
   return (
     <header className="border-b border-line">
-      <nav aria-label="Main" className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-5 sm:px-6">
-        <Link href="/" className="text-base font-bold text-ink">
+      <nav aria-label="Main" className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-5 sm:px-6">
+        <Link href="/" className="flex items-center gap-2 text-base font-bold text-ink">
+          <Mark />
           {copy.site.name}
         </Link>
-        <ul className="flex flex-wrap gap-x-5 gap-y-1">
-          {links.map((link) => (
-            <li key={link.href}>
-              <Link href={link.href} className="label hover:text-ink">
-                {link.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <NavLinks links={links} />
       </nav>
     </header>
   );
 }
 
-/** SiteFooter repeats the honest scope of the product on every page. */
+/** Mark is the product glyph: a message path that loops back to its destination. */
+export function Mark({ className = "size-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="none">
+      <rect width="24" height="24" rx="2" fill="#0000ff" />
+      <path d="M6 16V9.5a3.5 3.5 0 0 1 7 0V14a3 3 0 0 0 6 0V8" stroke="#fff" strokeWidth="2" strokeLinecap="square" />
+      <path d="M16.5 10.5 19 8l2.5 2.5" stroke="#fff" strokeWidth="2" strokeLinecap="square" />
+    </svg>
+  );
+}
+
+/** SiteFooter repeats what the product is and its honest scope on every page. */
 export function SiteFooter() {
-  const links = [
-    { href: "https://github.com/gsoffmarket/reprise", label: copy.nav.repository },
-    { href: "/guide", label: copy.nav.guide },
-    { href: "/security", label: copy.nav.security },
-    { href: "/status", label: copy.nav.status },
+  const columns = [
+    {
+      title: "Product",
+      links: [
+        { href: "/app", label: copy.nav.overview },
+        { href: "/app/messages", label: copy.nav.messages },
+        { href: "/app/evidence", label: copy.nav.evidence },
+        { href: "/app/diagnostics", label: copy.nav.diagnostics },
+      ],
+    },
+    {
+      title: "Operators",
+      links: [
+        { href: "/guide", label: copy.nav.guide },
+        { href: "/security", label: copy.nav.security },
+        { href: "/status", label: copy.nav.status },
+      ],
+    },
+    {
+      title: "Source",
+      links: [
+        { href: "https://github.com/gsoffmarket/reprise", label: copy.nav.repository },
+        { href: "https://github.com/gsoffmarket/reprise/tree/main/evidence/runs", label: "Run records" },
+        { href: "https://github.com/gsoffmarket/reprise/blob/main/deployments/testnet/manifest.json", label: "Deployment" },
+      ],
+    },
   ];
   return (
     <footer className="mt-24 border-t border-line">
-      <div className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-4 px-4 py-8 sm:px-6">
-        <p className="label">Open-source · Testnet deployment · no audit</p>
-        <ul className="flex flex-wrap gap-x-5 gap-y-1">
-          {links.map((link) => (
-            <li key={link.href}>
-              <a href={link.href} className="label hover:text-ink">
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
+      <div className="mx-auto grid max-w-[1200px] gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+        <div>
+          <p className="flex items-center gap-2 font-bold text-ink">
+            <Mark />
+            {copy.site.name}
+          </p>
+          <p className="mt-3 max-w-[36ch] text-sm leading-relaxed text-muted">{copy.footer.blurb}</p>
+        </div>
+        {columns.map((column) => (
+          <div key={column.title}>
+            <p className="label">{column.title}</p>
+            <ul className="mt-3 space-y-2 text-sm">
+              {column.links.map((link) => (
+                <li key={link.href}>
+                  <a href={link.href} className="text-body hover:text-ink">
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div className="border-t border-line">
+        <p className="mx-auto max-w-[1200px] px-4 py-5 font-mono text-[11px] uppercase text-muted sm:px-6">{copy.footer.legal}</p>
       </div>
     </footer>
   );

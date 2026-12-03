@@ -56,7 +56,10 @@ export const copy = {
   messages: {
     title: "Messages",
     empty: "No messages match these filters.",
-    columns: { message: "Message", nonce: "Nonce", sent: "Sent (UTC)", state: "State", delivered: "Delivered" },
+    intro:
+      "Every message the demo application has enrolled, newest first. Each row links to its full cross-chain timeline and a downloadable recovery receipt.",
+    columns: { message: "Message", nonce: "Nonce", sent: "Sent (UTC)", state: "Outcome", detail: "Detail" },
+    views: { all: "All", recovered: "Recovered by Reprise", external: "Delivered externally", open: "Open" },
   },
   message: {
     causeLabel: "Cause",
@@ -79,6 +82,10 @@ export const copy = {
   evidence: {
     title: "Evidence",
     intro: "Recorded testnet recovery · actual transactions. Every hash links to the chain's own explorer.",
+  },
+  footer: {
+    blurb: "Autonomous LayerZero message recovery for omnichain application operators, driven by Reactive Network.",
+    legal: "MIT licensed · Testnet only · Not audited · No real funds",
   },
   freshness: { stale: "Chain data may be out of date. Last indexed" },
 } as const;

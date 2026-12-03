@@ -39,6 +39,8 @@
     font-family: var(--font-sans);
     letter-spacing: -0.01em;
     -webkit-font-smoothing: antialiased;
+    /* Hashes and addresses are long unbroken tokens; let them wrap rather than widen the page. */
+    overflow-wrap: anywhere;
   }
   h1, h2, h3 {
     color: var(--color-ink);
