@@ -8,6 +8,8 @@
 ![Node 24](https://img.shields.io/badge/node-24-339933.svg)
 ![Testnet](https://img.shields.io/badge/network-Sepolia%20·%20Base%20Sepolia%20·%20Lasna-555.svg)
 
+**Live workspace:** https://reprise-dun.vercel.app (no wallet needed to inspect recorded recoveries)
+
 Reprise retries a failed LayerZero message on its destination chain once the receiving application is ready to accept it. It re-executes the original, already verified packet through `EndpointV2.lzReceive`, never a new source transfer. The decision to retry lives in a Reactive Omni contract on Lasna, so recovery keeps running with every Reprise server switched off.
 
 ## What it is
@@ -93,7 +95,7 @@ Reproduce the test counts with `forge test` in `packages/contracts` and `pnpm -r
 | Testnet deployment on Sepolia, Base Sepolia and Lasna | Built |
 | Live condition, gas and race scenarios | Built |
 | Indexer, workspace, receipts, health | Built |
-| Hosted workspace and indexer | Next |
+| Hosted workspace (Vercel) and indexer (VPS) | Built |
 
 ## Quick start
 
