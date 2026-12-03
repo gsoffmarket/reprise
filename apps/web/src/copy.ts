@@ -9,6 +9,7 @@ export const copy = {
   },
   nav: {
     overview: "Overview",
+    applications: "Applications",
     messages: "Messages",
     evidence: "Evidence",
     diagnostics: "Diagnostics",
@@ -25,7 +26,7 @@ export const copy = {
     audience: "For omnichain application operators.",
     primary: "Open recovery workspace",
     secondary: "Watch a live recovery",
-    tertiary: "Read integration guide",
+    tertiary: "Set up recovery for your app",
     evidenceLine: "Inspect the original message, Reactive reaction and destination receipt.",
     stepsTitle: "How a recovery runs",
     steps: [
@@ -57,7 +58,7 @@ export const copy = {
     title: "Messages",
     empty: "No messages match these filters.",
     intro:
-      "Every message the demo application has enrolled, newest first. Each row links to its full cross-chain timeline and a downloadable recovery receipt.",
+      "Every message protected applications have enrolled, newest first. Each row links to its full cross-chain timeline and a downloadable recovery receipt.",
     columns: { message: "Message", nonce: "Nonce", sent: "Sent (UTC)", state: "Outcome", detail: "Detail" },
     views: { all: "All", recovered: "Recovered by Reprise", external: "Delivered externally", open: "Open" },
   },

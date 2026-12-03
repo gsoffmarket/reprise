@@ -34,7 +34,7 @@ jobs:
           forge fmt --check
           forge build --sizes
           forge test
-      - name: generated ABIs match the contracts
+      - name: generated ABIs and bytecode match the contracts
         run: |
           node scripts/export-abis.mjs
-          git diff --exit-code packages/shared/src/abi.ts
+          git diff --exit-code packages/shared/src

@@ -2,7 +2,9 @@ import { PageIntro } from "@/components/page-intro";
 import { Live } from "@/components/live";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { MessageControls } from "@/components/message-controls";
 import { Badge, SiteFooter, SiteHeader, Tx } from "@/components/ui";
+import { applicationOf } from "@/lib/applications";
 import { copy } from "@/copy";
 import { chainNames } from "@/lib/chains";
 import { db } from "@/lib/db";
@@ -22,6 +24,7 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
   if (events === null) notFound();
   const message = view(events);
   const enrolled = events.find((event) => event.eventName === "PacketEnrolled");
+  const application = message.delivery === null ? await applicationOf(db(), id) : null;
   const success = events.find((event) => event.eventName === "ExecutionAttempt" && event.args.success === true);
   const state = copy.states[message.protocolState];
   const tone = message.protocolState === "DELIVERED" ? "ok" : message.protocolState === "FAILURE_REPORTED" ? "fail" : "wait";
@@ -67,6 +70,8 @@ export default async function MessagePage({ params }: { params: Promise<{ id: st
             </div>
           ))}
         </dl>
+
+        {message.delivery === null && enrolled && application ? <MessageControls application={application} enrollment={enrolled} /> : null}
 
         <section aria-labelledby="facts" className="reveal mt-6 rounded-xs border border-line">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3">

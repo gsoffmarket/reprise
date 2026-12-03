@@ -63,8 +63,8 @@ Indexer (read-only) ── logs from all three chains ──▶ PostgreSQL ─�
 - "Delivered" requires positive evidence: a successful `lzReceive` from the
   executor or the application's own delivery event. An empty commitment alone
   proves nothing.
-- The indexer, web app and MCP integration hold no keys and cannot cause a
-  recovery transaction.
+- The indexer, web server and MCP integration hold no keys and cannot cause a
+  recovery transaction. Every operator action is signed in the operator's wallet.
 - The domain contracts never import demo contracts; the web app never imports
   indexer internals (they share only `packages/shared`).
 
@@ -72,6 +72,8 @@ Indexer (read-only) ── logs from all three chains ──▶ PostgreSQL ─�
 
 | Decision | Alternatives rejected | Why |
 |---|---|---|
+| The registry's first policy event registers an application with the read model | A sign-up API or a factory contract | Setup needs no server. The indexer follows an instance only if its contracts run the published code and point at each other. |
+| The browser deploys from the operator's wallet | A backend that deploys for them | Reprise never holds keys or funds, and every instance belongs to its operator from its first block. |
 | Source app emits `PacketEnrolled` in the same transaction as `send` | Trust `LzReceiveAlert` payloads | The alert is publicly emittable; only the source app can vouch for packet bytes. |
 | One RC + registry + executor per application | Shared multi-tenant contracts | Isolates funds, queues and blast radius; no global admin. |
 | Executor calls the endpoint directly (internal adapter library) | External adapter contract | Keeps the executor as the LayerZero caller the receiver sees. |

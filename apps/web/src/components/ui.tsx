@@ -53,6 +53,7 @@ export function ButtonLink({ href, variant, children }: { href: string; variant:
 export function SiteHeader() {
   const links = [
     { href: "/app", label: copy.nav.overview },
+    { href: "/app/applications", label: copy.nav.applications },
     { href: "/app/messages", label: copy.nav.messages },
     { href: "/app/evidence", label: copy.nav.evidence },
     { href: "/app/diagnostics", label: copy.nav.diagnostics },
@@ -89,6 +90,7 @@ const footerColumns: { title: string; links: FooterLink[] }[] = [
     title: "Product",
     links: [
       { href: "/app", label: copy.nav.overview },
+      { href: "/app/applications", label: copy.nav.applications },
       { href: "/app/messages", label: copy.nav.messages },
       { href: "/app/evidence", label: copy.nav.evidence },
       { href: "/app/diagnostics", label: copy.nav.diagnostics },
