@@ -1,74 +1,158 @@
+import Link from "next/link";
+import { Activity } from "@/components/activity";
 import { MessageTable } from "@/components/message-table";
-import { SiteFooter, SiteHeader } from "@/components/ui";
+import { SiteFooter, SiteHeader, Tx } from "@/components/ui";
 import { copy } from "@/copy";
-import { addressUrl, short } from "@/lib/chains";
+import { addressUrl, chainNames, short } from "@/lib/chains";
 import { db } from "@/lib/db";
 import { contracts, funding } from "@/lib/deployment";
-import { listMessages } from "@/lib/messages";
+import { utc } from "@/lib/format";
+import { listMessages, policyEvent, recentEvents, stats } from "@/lib/messages";
+import { decodePolicy } from "@/lib/policy";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Overview" };
+
+function Panel({ title, children, footer }: { title: string; children: React.ReactNode; footer?: React.ReactNode }) {
+  const id = title.toLowerCase().replaceAll(" ", "-");
+  return (
+    <section aria-labelledby={id} className="flex flex-col rounded-xs border border-line bg-panel">
+      <h2 id={id} className="border-b border-line px-5 py-3 text-base">
+        {title}
+      </h2>
+      <div className="flex-1">{children}</div>
+      {footer ? <div className="border-t border-line px-5 py-3 text-[13px] text-muted">{footer}</div> : null}
+    </section>
+  );
+}
 
 export default async function Overview() {
-  const [messages, ledgers] = await Promise.all([listMessages(db(), 100), funding()]);
+  const sql = db();
+  const [messages, events, published, ledgers] = await Promise.all([listMessages(sql, 200), recentEvents(sql, 10), policyEvent(sql), funding()]);
+  const summary = await stats(sql, messages);
+  const policy = published === null ? null : decodePolicy(published.encoded).policy;
   const counts = [
-    { label: copy.overview.counts.enrolled, value: messages.length },
-    { label: copy.overview.counts.waiting, value: messages.filter((m) => m.deliveredBy === null).length },
-    { label: copy.overview.counts.delivered, value: messages.filter((m) => m.deliveredBy === "reprise").length },
-    { label: copy.overview.counts.external, value: messages.filter((m) => m.deliveredBy === "external").length },
+    { label: copy.overview.counts.enrolled, value: summary.enrolled, note: "Sent and enrolled from Sepolia" },
+    { label: copy.overview.counts.delivered, value: summary.recovered, note: "Original packet re-executed" },
+    { label: copy.overview.counts.external, value: summary.external, note: "Reprise stood down" },
+    { label: "Paid twice", value: summary.duplicatePayouts, note: "Checked across all deliveries" },
   ];
+  const seconds = (value: bigint) => `${value.toString()} s`;
+
   return (
     <>
       <SiteHeader />
       <main id="main" className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6">
-        <h1 className="text-[32px] tracking-[-0.02em]">{copy.overview.title}</h1>
-        <p className="mt-2 text-sm text-muted">Demo application on testnet. Counts come from indexed chain events, latest {messages.length} messages.</p>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="label">Demo application · Ethereum Sepolia → Base Sepolia</p>
+            <h1 className="mt-3 text-[32px] tracking-[-0.02em]">{copy.overview.title}</h1>
+          </div>
+          <Link href="/status" className="text-sm text-periwinkle underline-offset-4 hover:underline">
+            Indexer status →
+          </Link>
+        </div>
 
-        <dl className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-4">
+        <dl className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
           {counts.map((count) => (
             <div key={count.label} className="rounded-xs border border-line bg-panel p-5">
               <dt className="label">{count.label}</dt>
-              <dd className="mt-3 font-mono text-[32px] text-ink">{count.value}</dd>
+              <dd className="mt-3 font-mono text-[32px] leading-none text-ink">{count.value}</dd>
+              <dd className="mt-2 text-[13px] text-muted">{count.note}</dd>
             </div>
           ))}
         </dl>
 
-        <h2 className="mt-12 text-xl">{copy.overview.recent}</h2>
-        <div className="mt-4">
-          <MessageTable messages={messages.slice(0, 10)} />
-        </div>
+        <section aria-labelledby="recent" className="mt-10">
+          <div className="flex items-center justify-between">
+            <h2 id="recent" className="text-xl">
+              {copy.overview.recent}
+            </h2>
+            <Link href="/app/messages" className="text-sm text-periwinkle underline-offset-4 hover:underline">
+              All messages →
+            </Link>
+          </div>
+          <div className="mt-4">
+            <MessageTable messages={messages.slice(0, 6)} empty={copy.overview.empty} />
+          </div>
+        </section>
 
-        <div className="mt-12 grid gap-6 lg:grid-cols-2">
-          <section aria-labelledby="deployment" className="rounded-xs border border-line bg-panel p-6">
-            <h2 id="deployment" className="text-xl">{copy.overview.contracts}</h2>
-            <ul className="mt-4 divide-y divide-line">
-              {contracts.map((contract) => (
-                <li key={contract.address} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
-                  <span>{contract.label}</span>
-                  <a href={addressUrl(contract.chainId, contract.address)} target="_blank" rel="noreferrer" className="font-mono text-periwinkle hover:underline" title={contract.address}>
-                    {short(contract.address)}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section aria-labelledby="funding" className="rounded-xs border border-line bg-panel p-6">
-            <h2 id="funding" className="text-xl">{copy.overview.reserves}</h2>
-            <dl className="mt-4 divide-y divide-line text-sm">
+        <div className="mt-8 grid gap-6 lg:grid-cols-3">
+          <Panel title="Activity across chains" footer="Newest first. Rows with a message open its timeline.">
+            <Activity events={events} />
+          </Panel>
+          <Panel
+            title="Recovery policy"
+            footer={
+              published ? (
+                <span className="flex flex-wrap items-center gap-2">
+                  v{published.version}, published {utc(published.blockTime)} <Tx chainId="84532" hash={published.txHash} />
+                </span>
+              ) : undefined
+            }
+          >
+            {policy ? (
+              <dl className="divide-y divide-line text-sm">
+                {[
+                  ["Grace after send", seconds(policy.graceSeconds)],
+                  ["Cooldown between checks", seconds(policy.cooldownSeconds)],
+                  ["Recovery window", `${Number(policy.recoveryWindowSeconds) / 3600} h`],
+                  ["Execution gas steps", policy.executionGasSteps.filter((step) => step > 0).map((step) => step.toLocaleString("en")).join(" → ")],
+                  ["Attempts / checks per message", `${policy.maxExecutionAttempts} / ${policy.maxChecks}`],
+                  ["Checks per hour", String(policy.maxChecksPerHour)],
+                  ["Active messages", `up to ${policy.maxEnrolled}`],
+                ].map(([term, value]) => (
+                  <div key={term} className="flex flex-wrap justify-between gap-2 px-5 py-2.5">
+                    <dt className="text-muted">{term}</dt>
+                    <dd className="font-mono text-[13px] text-ink">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : (
+              <p className="p-5 text-sm text-muted">No policy published yet.</p>
+            )}
+          </Panel>
+          <Panel title={copy.overview.reserves} footer="Read live from each chain's Reactive payment contract.">
+            <dl className="divide-y divide-line text-sm">
               {[
-                { label: "Reactive contract (Lasna)", ledger: ledgers.reactive, unit: "lREACT" },
-                { label: "Executor (Base Sepolia)", ledger: ledgers.executor, unit: "ETH" },
+                { label: "Reactive contract", chain: "Reactive Lasna", ledger: ledgers.reactive, unit: "lREACT" },
+                { label: "Executor", chain: "Base Sepolia", ledger: ledgers.executor, unit: "ETH" },
               ].map((row) => (
-                <div key={row.label} className="flex flex-wrap justify-between gap-2 py-3">
-                  <dt>{row.label}</dt>
-                  <dd className="font-mono">
-                    {row.ledger === null ? <span className="text-muted">unavailable</span> : `${Number(row.ledger.reserves).toFixed(4)} ${row.unit} · debt ${row.ledger.debt}`}
+                <div key={row.label} className="px-5 py-4">
+                  <dt className="flex justify-between text-muted">
+                    <span>{row.label}</span>
+                    <span>{row.chain}</span>
+                  </dt>
+                  <dd className="mt-2 font-mono text-[20px] text-ink">
+                    {row.ledger === null ? <span className="text-base text-muted">unavailable</span> : `${Number(row.ledger.reserves).toFixed(4)} ${row.unit}`}
                   </dd>
+                  {row.ledger ? <dd className="mt-1 text-[13px] text-muted">Debt {row.ledger.debt}</dd> : null}
                 </div>
               ))}
             </dl>
-            <p className="mt-3 text-[13px] text-muted">Read live from each chain&apos;s Reactive payment contract.</p>
-          </section>
+          </Panel>
+
         </div>
+
+        <section aria-labelledby="deployment" className="mt-8 rounded-xs border border-line bg-panel">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3">
+            <h2 id="deployment" className="text-base">
+              {copy.overview.contracts}
+            </h2>
+            <span className="text-[13px] text-muted">Every address links to its chain&apos;s explorer.</span>
+          </div>
+          <ul className="grid divide-y divide-line sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-5 lg:divide-x">
+            {contracts.map((contract) => (
+              <li key={contract.address} className="px-5 py-4 text-sm">
+                <p className="text-body">{contract.label}</p>
+                <p className="mt-1 text-[13px] text-muted">{chainNames[contract.chainId]}</p>
+                <a href={addressUrl(contract.chainId, contract.address)} target="_blank" rel="noreferrer" className="mt-2 inline-block font-mono text-[13px] text-periwinkle hover:underline" title={contract.address}>
+                  {short(contract.address)} ↗
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
       </main>
       <SiteFooter />
     </>

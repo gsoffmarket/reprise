@@ -94,10 +94,10 @@
     "deliveredOnce": "beneficiary balance rose by exactly 50 rDEMO (2 x 25); both endpoint commitments cleared",
     "newSourceSends": 0,
     "endpointCallsWhilePaused": 0,
-    "resumeToDeliverySeconds": "resume in Base block timestamp 1796313363, deliveries at 1796313364 and 1796313365 (1-second timestamp resolution)",
+    "resumeToDeliverySeconds": "About 2 s: resume at 15:56:03 UTC, deliveries at 15:56:04 and 15:56:05 UTC (Base block timestamps, 1-second resolution)",
     "cost": {
-      "executorReservesWei": "14993523600000 for 8 callbacks",
-      "reactiveReservesNote": "2.0 to 1.547 lREACT from deployment to end of run, dominated by Cron100 ticks"
+      "executorReservesWei": "14,993,523,600,000 wei (0.000015 ETH) for 8 callbacks",
+      "reactiveReservesNote": "2.0 to 1.547 lREACT from deployment to the end of the run, mostly Cron100 ticks"
     }
   }
 }

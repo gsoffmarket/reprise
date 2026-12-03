@@ -1,10 +1,11 @@
 import { Code, Page, Section } from "@/components/prose";
 
-export const metadata = { title: "Integration guide · Reprise" };
+export const metadata = { title: "Integration guide" };
 
 export default function Guide() {
   return (
     <Page
+      toc={["What your application needs", "Deploy an instance", "Recovery policy", "Outcomes you will see", "Operator runbook"]}
       title="Integration guide"
       intro="Reprise recovers messages for LayerZero V2 applications that opt in. The source app enrolls each message it sends; the receiver says when it can accept one; Reprise does the waiting and the retrying."
     >

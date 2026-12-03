@@ -1,10 +1,10 @@
 import { Page, Section } from "@/components/prose";
 
-export const metadata = { title: "Security and limitations · Reprise" };
+export const metadata = { title: "Security and limitations" };
 
 export default function Security() {
   return (
-    <Page title="Security and limitations" intro="Reprise is a testnet deployment built for the Reactive Omni Buildathon. It has not been audited and holds no real funds.">
+    <Page toc={["What Reprise can and cannot do", "Trust assumptions", "Known limits", "Reporting a vulnerability"]} title="Security and limitations" intro="Reprise is a testnet deployment built for the Reactive Omni Buildathon. It has not been audited and holds no real funds.">
       <Section title="What Reprise can and cannot do">
         <ul className="list-disc space-y-2 pl-5">
           <li>It only ever calls the endpoint&apos;s lzReceive with the original, enrolled packet, zero value and empty extra data.</li>

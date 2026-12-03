@@ -84,7 +84,8 @@ function num(value: unknown): number {
   return Number(value);
 }
 
-function describe(event: StoredEvent): Omit<TimelineEntry, keyof StoredEvent> {
+/** describe turns one stored event into its human title, detail and tone. */
+export function describe(event: StoredEvent): Omit<TimelineEntry, keyof StoredEvent> {
   const a = event.args;
   switch (event.eventName) {
     case "PacketEnrolled":
@@ -144,6 +145,12 @@ function describe(event: StoredEvent): Omit<TimelineEntry, keyof StoredEvent> {
       };
     case "ReceiverPausedChanged":
       return { title: a.paused ? "Operator paused the receiver" : "Operator resumed the receiver", detail: null, tone: "neutral" };
+    case "PolicyConfigured":
+      return { title: `Recovery policy v${a.version} published`, detail: "Registry on Base Sepolia", tone: "neutral" };
+    case "AppPaused":
+      return { title: a.paused ? "Recovery paused for the app" : "Recovery unpaused for the app", detail: null, tone: "neutral" };
+    case "CronChanged":
+      return { title: a.enabled ? "Cron reconciliation switched on" : "Cron reconciliation switched off", detail: null, tone: "neutral" };
     case "RecoveryReady":
       return { title: "Receiver signalled it is ready", detail: `Readiness epoch ${a.readinessEpoch}`, tone: "neutral" };
     default:
@@ -195,18 +202,29 @@ export function view(events: StoredEvent[]): MessageView {
   const lastResult = results.at(-1);
   const firstWait = results.find((entry) => outcomeAt(num(entry.args.outcome)) === "WAIT" || outcomeAt(num(entry.args.outcome)) === "RETRY_REVERTED");
 
-  const cause = has("LzReceiveAlert")
-    ? `LayerZero's delivery attempt failed${firstWait !== undefined ? `: ${firstWait.detail}` : ""}.`
+  const alert = events.find((event) => event.eventName === "LzReceiveAlert");
+  const emptyRevert = alert !== undefined && (alert.args.reason === "0x" || alert.args.reason === "");
+  const cause = alert !== undefined
+    ? firstWait !== undefined
+      ? `LayerZero's delivery attempt failed: ${firstWait.detail}.`
+      : emptyRevert
+        ? "LayerZero's delivery attempt failed with an empty revert, consistent with too little execution gas."
+        : "LayerZero's delivery attempt failed."
     : protocolState === "VERIFIED_PENDING"
       ? "Verified on Base Sepolia and not yet delivered."
       : "Waiting for destination verification.";
   const waitedForReceiver = results.some((entry) => entry.title === "Waiting, no endpoint call" && entry.detail === "receiver paused");
+  const enrolledGas = num(events.find((event) => event.eventName === "PacketEnrolled")?.args.originalExecutionGas ?? 0);
+  const successfulAttempt = events.find((event) => event.eventName === "ExecutionAttempt" && event.args.success === true);
+  const retryGas = successfulAttempt === undefined ? 0 : num(successfulAttempt.args.executionGas);
   const decision =
     lastDecision === undefined
       ? "Not yet scheduled."
       : waitedForReceiver && delivery !== null && has("RecoveryReady")
         ? "Waited while the receiver was paused, without calling the endpoint, then retried when the receiver signalled it was ready."
-        : `${lastDecision.title} (${lastDecision.detail}).`;
+        : delivery?.actor === "reprise" && retryGas > enrolledGas && !waitedForReceiver
+          ? `Retried with ${retryGas.toLocaleString("en")} gas, the first policy step above the ${enrolledGas.toLocaleString("en")} the app sent.`
+          : `${lastDecision.title} (${lastDecision.detail}).`;
   const action =
     delivery?.actor === "reprise"
       ? "Reprise re-executed the original packet. No new source transfer was initiated."
