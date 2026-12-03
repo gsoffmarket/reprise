@@ -32,12 +32,19 @@ recorded() {
 # Gas comes from each chain's own node (--skip-simulation). Sepolia now charges far more to create
 # contract code than Forge's local EVM assumes: the node estimated 8.1M gas for the demo sender where
 # Forge simulated about 1.2M, and two broadcasts ran out of gas.
+# Extra arguments are passed to forge script.
 step() {
   local function_name="$1" rpc="$2"
+  shift 2
   echo "deploy: $function_name on $rpc"
   forge script script/Deploy.s.sol --sig "$function_name()" --rpc-url "$rpc" --account "$account" \
-    --sender "$deployer" --broadcast --slow --skip-simulation
+    --sender "$deployer" --broadcast --slow --skip-simulation "$@"
 }
+
+# Lasna's RPC rejects any transaction whose maximum fee exceeds 1 lREACT. Forge's default fee cap
+# (twice the 100 gwei base fee) on the padded 5M-gas reactive deploy came to 1.01, so the price is
+# pinned just above the base fee instead.
+lasna_gas_price=(--with-gas-price 150gwei --priority-gas-price 1gwei)
 
 recorded registry base_sepolia || step base base_sepolia
 # Forge's script runner forks the chain locally, and public Sepolia RPCs intermittently refuse the
@@ -53,7 +60,7 @@ if ! recorded demoSender sepolia; then
     --rpc-url sepolia --account "$account"
 fi
 if ! recorded reactive lasna; then
-  step reactive lasna
+  step reactive lasna "${lasna_gas_price[@]}"
   echo "deploy: funding reactive contract reserves with $reactive_funding"
   cast send "$system" 'depositTo(address)' "$(jq -r .reactive "$manifest")" \
     --value "$reactive_funding" --rpc-url lasna --account "$account"
@@ -63,7 +70,7 @@ if ! recorded executor base_sepolia; then
   echo "deploy: funding executor reserves with $executor_funding"
   cast send "$base_proxy" 'depositTo(address)' "$(jq -r .executor "$manifest")" \
     --value "$executor_funding" --rpc-url base_sepolia --account "$account"
-  step activate lasna
+  step activate lasna "${lasna_gas_price[@]}"
 fi
 
 echo "deploy: complete"
