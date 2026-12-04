@@ -40,7 +40,10 @@ export function WalletButton() {
           <button
             key={wallet.info.uuid}
             type="button"
-            onClick={() => connect(wallet).then(() => setError(null), (cause) => setError(explain(cause)))}
+            onClick={() => {
+              setError(null);
+              connect(wallet).catch((cause) => setError(explain(cause)));
+            }}
             className={`${button} border-periwinkle hover:bg-raised`}
           >
             <img src={wallet.info.icon} alt="" className="size-5" />

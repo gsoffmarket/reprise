@@ -8,7 +8,10 @@ import {
   BaseError,
   type EIP1193Provider,
   type Hash,
+  InternalRpcError,
+  RpcRequestError,
   type TransactionReceipt,
+  UnknownRpcError,
   createPublicClient,
   createWalletClient,
   custom,
@@ -51,14 +54,18 @@ function remember(rdns: string | null) {
   }
 }
 
-async function adopt(wallet: Wallet, method: "eth_accounts" | "eth_requestAccounts") {
-  const [account] = await wallet.provider.request({ method });
-  if (account === undefined) return;
+function adopt(wallet: Wallet, account: Address) {
   wallet.provider.on("accountsChanged", ([next]) => {
     if (state.connected === wallet) set(next === undefined ? { connected: null, account: null } : { account: getAddress(next) });
   });
-  set({ connected: wallet, account: getAddress(account) });
+  set({ connected: wallet, account });
   remember(wallet.info.rdns);
+}
+
+// Nobody asked for this, so a wallet that refuses leaves the visitor disconnected rather than with an error.
+async function restore(wallet: Wallet) {
+  const [account] = await createWalletClient({ transport: custom(wallet.provider) }).getAddresses().catch(() => []);
+  if (account !== undefined) adopt(wallet, account);
 }
 
 let discovering = false;
@@ -70,7 +77,7 @@ function subscribe(listener: () => void) {
       const wallet = (event as CustomEvent<Wallet>).detail;
       if (state.wallets.some((known) => known.info.uuid === wallet.info.uuid)) return;
       set({ wallets: [...state.wallets, wallet] });
-      if (wallet.info.rdns === remembered()) void adopt(wallet, "eth_accounts");
+      if (wallet.info.rdns === remembered()) void restore(wallet);
     });
     window.dispatchEvent(new Event("eip6963:requestProvider"));
   }
@@ -83,8 +90,11 @@ export function useWallet(): State {
 }
 
 /** connect asks a wallet for its account. */
-export function connect(wallet: Wallet): Promise<void> {
-  return adopt(wallet, "eth_requestAccounts");
+export async function connect(wallet: Wallet) {
+  // Through viem because wallets may reject with plain objects, which it turns into typed errors.
+  const [account] = await createWalletClient({ transport: custom(wallet.provider) }).requestAddresses();
+  if (account === undefined) throw new Error("the wallet shared no Ethereum account");
+  adopt(wallet, account);
 }
 
 /** disconnect forgets the account on this site; the wallet's own permission is the visitor's to revoke. */
@@ -157,6 +167,11 @@ const causes: Record<string, string> = {
 export function explain(error: unknown): string {
   if (!(error instanceof BaseError)) return error instanceof Error ? error.message : String(error);
   if (error.walk((cause) => (cause as { code?: number }).code === 4001) !== null) return "you declined the request in your wallet";
+  // -32002 from a wallet means it is still showing an earlier request. From a chain's RPC it is a timeout.
+  const fromWallet = error.walk((cause) => cause instanceof RpcRequestError) === null;
+  if (fromWallet && error.walk((cause) => (cause as { code?: number }).code === -32002) !== null) {
+    return "your wallet already has a request waiting; open the wallet extension and answer it";
+  }
   const source = error.walk((cause) => typeof (cause as { data?: unknown }).data === "string") as { data?: `0x${string}` } | null;
   if (source?.data !== undefined && source.data.length >= 10) {
     try {
@@ -167,5 +182,7 @@ export function explain(error: unknown): string {
       // Not one of our errors; the RPC's own message below says more.
     }
   }
-  return error.shortMessage;
+  // For these two, viem's summary is generic and the wallet's own message is in the details.
+  const generic = error instanceof InternalRpcError || error instanceof UnknownRpcError;
+  return ((generic && error.details) || error.shortMessage).replace(/\.$/, "");
 }
