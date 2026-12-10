@@ -12,7 +12,7 @@
   "dependencies": {
     "@reprise/shared": "workspace:*",
     "next": "16.5.0",
-    "postgres": "3.4.10",
+    "postgres": "4.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "viem": "2.58.8"
