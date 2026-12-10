@@ -17,8 +17,8 @@ importers:
         specifier: 3.4.10
         version: 3.4.10
       viem:
-        specifier: 2.58.8
-        version: 2.58.8(typescript@7.0.2)
+        specifier: 2.58.10
+        version: 2.58.10(typescript@7.0.2)
     devDependencies:
       '@types/node':
         specifier: 24.19.4
@@ -48,8 +48,8 @@ importers:
         specifier: 19.3.1
         version: 19.3.1(react@19.3.1)
       viem:
-        specifier: 2.58.8
-        version: 2.58.8(typescript@7.0.2)
+        specifier: 2.58.10
+        version: 2.58.10(typescript@7.0.2)
     devDependencies:
       '@tailwindcss/postcss':
         specifier: 4.3.5
@@ -94,8 +94,8 @@ importers:
   packages/shared:
     dependencies:
       viem:
-        specifier: 2.58.8
-        version: 2.58.8(typescript@7.0.2)
+        specifier: 2.58.10
+        version: 2.58.10(typescript@7.0.2)
     devDependencies:
       '@types/node':
         specifier: ^24.19.4
@@ -1362,8 +1362,8 @@ packages:
   magic-string@1.4.5:
     resolution: {integrity: sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w==}
 
-  match-all@1.2.7:
-    resolution: {integrity: sha512-qSpsBKarh55r9KyXzFC3xBLRf2GlGasba2em9kbpRsSlGvdTAqjx3QD0r3FKSARiW+OE4iMHYsolM3aX9n5djw==}
+  match-all@1.2.8:
+    resolution: {integrity: sha512-t7ZuQxqOXAGCCo1JBzV3+9/lxGWyL7AJfMJz9yISE1sSX838ULyVVM5uHj8UFHAxvrT/BudSvUPjscJ7qCUxyg==}
 
   math-intrinsics@1.1.0:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
@@ -1598,8 +1598,8 @@ packages:
     resolution: {integrity: sha512-gptHNQghINnc/vTGIk0SOFGFNXw7JVrlRUtConJRlvaw6DuX0wO5Jeko9sWrMBhh+PsYAZ7oXAiOnf/UKogyiw==}
     engines: {node: '>= 10.0.0'}
 
-  viem@2.58.8:
-    resolution: {integrity: sha512-kQBP9j2gkL1j+eCIV3qs+cfS2NvltlNX2BcJ2C1qKlCIjP6ibqvIlZSJN8OJ+CR8j/pJpUUoG97179upObcw3g==}
+  viem@2.58.10:
+    resolution: {integrity: sha512-/jbUhu/aKTMT7E//ooGfW1UH2kcGgs42INvx1+HhsY4DHeGFiom/NU5rI/Fzl01GsMuLaMc/TflEX425AGxe4A==}
     peerDependencies:
       mppx: '>=0.17.0'
       typescript: '>=5.0.4'
@@ -1710,8 +1710,8 @@ packages:
       utf-8-validate:
         optional: true
 
-  ws@8.21.0:
-    resolution: {integrity: sha512-Vsp28b7DRcimFQvrqu2Wek3z1iYxDCWqHYB8Qsnk/S4RfaCQzPGPyBNuVjJV3cd6UiKtUtp6sNM77gWvzcCH+g==}
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -2831,7 +2831,7 @@ snapshots:
       ethers: 5.8.0
       form-data: 4.0.6
       fs-extra: 10.1.0
-      match-all: 1.2.7
+      match-all: 1.2.8
       murmur-128: 0.2.1
       qs: 6.17.1
       zksync-ethers: 5.11.2(ethers@5.8.0)
@@ -2879,9 +2879,9 @@ snapshots:
 
   is-number@7.0.0: {}
 
-  isows@1.0.7(ws@8.21.0):
+  isows@1.0.7(ws@8.23.1):
     dependencies:
-      ws: 8.21.0
+      ws: 8.23.1
 
   jiti@2.7.0: {}
 
@@ -2950,7 +2950,7 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  match-all@1.2.7: {}
+  match-all@1.2.8: {}
 
   math-intrinsics@1.1.0: {}
 
@@ -3222,16 +3222,16 @@ snapshots:
 
   universalify@2.0.1: {}
 
-  viem@2.58.8(typescript@7.0.2):
+  viem@2.58.10(typescript@7.0.2):
     dependencies:
       '@noble/curves': 1.9.1
       '@noble/hashes': 1.8.0
       '@scure/bip32': 1.7.0
       '@scure/bip39': 1.6.0
       abitype: 1.2.3(typescript@7.0.2)
-      isows: 1.0.7(ws@8.21.0)
+      isows: 1.0.7(ws@8.23.1)
       ox: 0.14.67(typescript@7.0.2)
-      ws: 8.21.0
+      ws: 8.23.1
     optionalDependencies:
       typescript: 7.0.2
     transitivePeerDependencies:
@@ -3277,7 +3277,7 @@ snapshots:
 
   ws@8.18.0: {}
 
-  ws@8.21.0: {}
+  ws@8.23.1: {}
 
   zksync-ethers@5.11.2(ethers@5.8.0):
     dependencies:
