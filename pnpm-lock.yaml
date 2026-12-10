@@ -14,8 +14,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/shared
       postgres:
-        specifier: 3.4.10
-        version: 3.4.10
+        specifier: 4.2.0
+        version: 4.2.0
       viem:
         specifier: 2.58.8
         version: 2.58.8(typescript@7.0.2)
@@ -39,8 +39,8 @@ importers:
         specifier: 16.5.0
         version: 16.5.0(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       postgres:
-        specifier: 3.4.10
-        version: 3.4.10
+        specifier: 4.2.0
+        version: 4.2.0
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -1362,8 +1362,8 @@ packages:
   magic-string@1.4.5:
     resolution: {integrity: sha512-oLLC2+YvQUfAa+vxoufE/yc1icb87M9iXIRqAoR/2EhE/8cb3SF/+Gi0c2By1B+5Vz2e2vQtUvHiu1+63Znh+w==}
 
-  match-all@1.2.7:
-    resolution: {integrity: sha512-qSpsBKarh55r9KyXzFC3xBLRf2GlGasba2em9kbpRsSlGvdTAqjx3QD0r3FKSARiW+OE4iMHYsolM3aX9n5djw==}
+  match-all@1.2.8:
+    resolution: {integrity: sha512-t7ZuQxqOXAGCCo1JBzV3+9/lxGWyL7AJfMJz9yISE1sSX838ULyVVM5uHj8UFHAxvrT/BudSvUPjscJ7qCUxyg==}
 
   math-intrinsics@1.1.0:
     resolution: {integrity: sha512-/IXtbwEk5HTPyEwyKX6hGkYXxM9nbj64B+ilVJnC/R6B0pH5G4V3b0pVbL7DBj4tkhBAppbQUlf6F6Xl9LHu1g==}
@@ -1463,9 +1463,9 @@ packages:
     resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
     engines: {node: ^10 || ^12 || >=14}
 
-  postgres@3.4.10:
-    resolution: {integrity: sha512-BqCyGqTstLoPKOVRaSRpMfxqyLo7vT0Emnj2w+qUBXoMotWHHj9Vau7+7zYkqaY6OgNAJHGxo59OrcUnOqqJnQ==}
-    engines: {node: '>=12'}
+  postgres@4.2.0:
+    resolution: {integrity: sha512-9/HKJPaDuY7bhg97y8aYcTaF9hNAXGu85Fo/TNGnPkVoTGZWLsJNcLmhjv291K4mxC4glRdsfsbV42986JbntQ==}
+    engines: {node: '>=18'}
 
   qs@6.17.1:
     resolution: {integrity: sha512-jd3COkaKVgGUW+ZHyEHCG9bH7RoaaiWuMgzsIBjUMVjLAaWGWpoUAVwljVvBHxRu/2qEHnadLGZrkutYUBPQJA==}
@@ -2831,7 +2831,7 @@ snapshots:
       ethers: 5.8.0
       form-data: 4.0.6
       fs-extra: 10.1.0
-      match-all: 1.2.7
+      match-all: 1.2.8
       murmur-128: 0.2.1
       qs: 6.17.1
       zksync-ethers: 5.11.2(ethers@5.8.0)
@@ -2950,7 +2950,7 @@ snapshots:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  match-all@1.2.7: {}
+  match-all@1.2.8: {}
 
   math-intrinsics@1.1.0: {}
 
@@ -3045,7 +3045,7 @@ snapshots:
       picocolors: 1.1.1
       source-map-js: 1.3.0
 
-  postgres@3.4.10: {}
+  postgres@4.2.0: {}
 
   qs@6.17.1:
     dependencies:
